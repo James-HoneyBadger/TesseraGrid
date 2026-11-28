@@ -1,3 +1,5 @@
+<p align="center"><img src="hb-classic-banner.svg" alt="Tessera Grid — Native cellular simulation; Honey Badger Universe" width="960"></p>
+
 # Tessera Grid
 
 [![CI](https://github.com/James-HoneyBadger/TesseraGrid/actions/workflows/ci.yml/badge.svg)](https://github.com/James-HoneyBadger/TesseraGrid/actions/workflows/ci.yml)
