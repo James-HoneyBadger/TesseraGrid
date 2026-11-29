@@ -20,11 +20,6 @@ ignore = [
   # it, and no wayland-scanner release accepts a fixed quick-xml yet.
   "RUSTSEC-2026-0194",
   "RUSTSEC-2026-0195",
-  # `zbus_names`/`zvariant` are unmaintained rather than vulnerable; they arrive
-  # through accesskit on Linux and need an egui/accesskit update to replace.
-  "RUSTSEC-2026-0370",
-  "RUSTSEC-2026-0371",
-  "RUSTSEC-2026-0372",
 ]
 yanked = "deny"
 
