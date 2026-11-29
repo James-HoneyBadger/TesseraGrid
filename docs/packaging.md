@@ -10,7 +10,7 @@ maintainer authorization.
 | Platform | Status |
 |---|---|
 | Arch Linux x86_64 | `packaging/arch/` files written; **not validated** (no `makepkg`/`namcap` on the development Mac) |
-| macOS (Apple Silicon) | `packaging/macos/` (`Info.plist`, `bundle.sh`) written; **not built or notarized** |
+| macOS (Apple Silicon) | `packaging/macos/` (icon, `Info.plist`, `bundle.sh`) written; **bundle assembly + smoke test validated locally**; signing/notarization not performed |
 | Windows x86_64 | `packaging/windows/build-zip.ps1` written; **not built** |
 | Release pipeline | Hardened: version check, smoke tests, architecture verification, SHA-256 checksums, draft releases |
 
@@ -50,12 +50,13 @@ Known open items:
 
 ## macOS
 
-Files in [`packaging/macos/`](packaging/macos): `Info.plist` and `bundle.sh`
-assemble a conventional `.app` bundle from a built release binary. Not yet
-built or notarized; no notarization is claimed. An unnotarized build requires
-right-click → Open on first launch and must be documented to users. The script
-prints the binary's real architecture via `lipo -info`. An `.icns` icon must
-be generated before distribution.
+Files in [`packaging/macos/`](packaging/macos): `Info.plist`, `bundle.sh` and
+the `tessera-grid.icns` icon assemble a conventional `.app` bundle from a built
+release binary. The bundle structure and bundled-binary smoke test were
+validated on macOS; code signing and notarization are **not** performed, and no
+notarization is claimed. An unnotarized build requires right-click → Open on
+first launch and must be documented to users. The script prints the binary's
+real architecture via `lipo -info`.
 
 ## Windows
 
