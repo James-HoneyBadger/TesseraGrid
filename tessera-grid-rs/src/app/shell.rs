@@ -49,6 +49,7 @@ impl eframe::App for TesseraGridApp {
 
         self.advance_sensitivity(ctx);
         self.advance_sweep(ctx);
+        self.advance_comparison(ctx);
 
         // Generation-rate sampling (half-second window).
         let elapsed = now.duration_since(self.gen_sample_time).as_secs_f32();

@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [6.5.0] — 2026-11-28
 
 ### Added
+- **Configuration comparison** in the Analysis panel: run the current grid
+  under an alternate rule or boundary in lockstep and compare generation,
+  population, state-distribution entropy and Hamming distance (suppressed when
+  the two sides use different state sets). The working grid is never changed.
 - **Persistent pattern library** (File menu): save the current grid under a
   name, then load or delete it later. Patterns are stored locally as RLE plus
   auxiliary state next to the configuration, so nothing leaves the machine.

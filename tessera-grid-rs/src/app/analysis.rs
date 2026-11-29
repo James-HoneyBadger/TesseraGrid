@@ -3,10 +3,12 @@
 use std::time::{Duration, Instant};
 
 use super::*;
+use crate::comparison::{Comparison, ComparisonSample};
 use crate::core::analysis::{AnalysisMetadata, Metrics};
-use crate::sim::{DamageExperiment, DamageSample};
+use crate::sim::{DamageExperiment, DamageSample, EvolutionSettings};
 
 const SENSITIVITY_MAX: u32 = 1000;
+const COMPARE_MAX: u32 = 5000;
 const SWEEP_WIDTH: usize = 128;
 const SWEEP_HEIGHT: usize = 96;
 const SWEEP_STEPS: u64 = 95;
@@ -135,6 +137,59 @@ impl SweepResult {
     }
 }
 
+/// A synchronized comparison between the working grid and an alternate rule or
+/// boundary, advanced in cancellable slices.
+pub(super) struct ComparisonRun {
+    comparison: Comparison,
+    total: u32,
+    samples: Vec<ComparisonSample>,
+    finished: bool,
+    cancelled: bool,
+}
+
+impl ComparisonRun {
+    fn new(
+        source: &Simulation,
+        right_rule: &str,
+        right_boundary: BoundaryMode,
+        total: u32,
+    ) -> Result<Self, String> {
+        let comparison = Comparison::new(
+            source,
+            source.mode(),
+            EvolutionSettings {
+                boundary: right_boundary,
+                rule: right_rule.trim().to_owned(),
+            },
+        )?;
+        let initial = comparison.sample();
+        Ok(Self {
+            comparison,
+            total: total.clamp(1, COMPARE_MAX),
+            samples: vec![initial],
+            finished: false,
+            cancelled: false,
+        })
+    }
+
+    fn advance(&mut self) {
+        if self.finished {
+            return;
+        }
+        self.comparison.step();
+        let sample = self.comparison.sample();
+        self.samples.push(sample);
+        self.finished = self.samples.len() as u32 > self.total;
+    }
+
+    fn cancel(&mut self) {
+        if !self.finished {
+            self.finished = true;
+            self.cancelled = true;
+        }
+    }
+}
+
 impl TesseraGridApp {
     pub(super) fn start_sensitivity(&mut self) {
         match Sensitivity::new(&self.sim, self.sensitivity_generations) {
@@ -196,6 +251,47 @@ impl TesseraGridApp {
         }
     }
 
+    pub(super) fn start_comparison(&mut self) {
+        match ComparisonRun::new(
+            &self.sim,
+            &self.compare_rule_input,
+            self.compare_boundary,
+            self.compare_steps,
+        ) {
+            Ok(run) => {
+                self.running = false;
+                self.run_n_pending = 0;
+                self.comparison = Some(run);
+            }
+            Err(err) => self.set_status(format!("Cannot start comparison: {err}")),
+        }
+    }
+
+    pub(super) fn advance_comparison(&mut self, ctx: &egui::Context) {
+        if !self.show_analysis {
+            if let Some(run) = &mut self.comparison {
+                run.cancel();
+            }
+            return;
+        }
+        let Some(run) = self.comparison.as_mut().filter(|run| !run.finished) else {
+            return;
+        };
+        let start = Instant::now();
+        while !run.finished && start.elapsed() < Duration::from_millis(8) {
+            run.advance();
+        }
+        if run.finished {
+            if run.cancelled {
+                self.set_status("Comparison stopped; partial results shown");
+            } else {
+                self.set_status("Comparison finished; working grid unchanged");
+            }
+        } else {
+            ctx.request_repaint();
+        }
+    }
+
     pub(super) fn ui_analysis(&mut self, ctx: &egui::Context) {
         if !self.show_analysis {
             return;
@@ -210,6 +306,8 @@ impl TesseraGridApp {
                 self.ui_sensitivity_section(ui);
                 ui.separator();
                 self.ui_sweep_section(ui);
+                ui.separator();
+                self.ui_compare_section(ui);
             });
         self.show_analysis = open;
         if !open {
@@ -218,6 +316,9 @@ impl TesseraGridApp {
             }
             if let Some(sweep) = &mut self.sweep {
                 sweep.cancel();
+            }
+            if let Some(run) = &mut self.comparison {
+                run.cancel();
             }
         }
     }
@@ -393,6 +494,136 @@ impl TesseraGridApp {
                                     |cycle| cycle.period.to_string(),
                                 ),
                             );
+                            ui.end_row();
+                        }
+                    });
+            });
+    }
+
+    fn ui_compare_section(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Compare configurations");
+        ui.weak(format!(
+            "Runs the current {} grid under two settings in lockstep. The working grid is never changed.",
+            self.sim.mode()
+        ));
+        ui.horizontal(|ui| {
+            let busy = self.comparison.as_ref().is_some_and(|run| !run.finished);
+            ui.add_enabled_ui(!busy, |ui| {
+                ui.label("Rule:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.compare_rule_input).desired_width(110.0),
+                );
+                ui.label("Boundary:");
+                egui::ComboBox::from_id_salt("compare_boundary")
+                    .selected_text(self.compare_boundary.as_str())
+                    .show_ui(ui, |ui| {
+                        for boundary in BoundaryMode::all().iter().copied() {
+                            ui.selectable_value(
+                                &mut self.compare_boundary,
+                                boundary,
+                                boundary.as_str(),
+                            );
+                        }
+                    });
+                ui.label("Steps:");
+                ui.add(
+                    egui::Slider::new(&mut self.compare_steps, 10..=COMPARE_MAX).logarithmic(true),
+                );
+                if ui.button("Run comparison").clicked() {
+                    self.start_comparison();
+                    ui.ctx().request_repaint();
+                }
+            });
+            if busy && ui.button("Stop").clicked() {
+                if let Some(run) = &mut self.comparison {
+                    run.cancel();
+                }
+            }
+        });
+        let Some(run) = &self.comparison else {
+            ui.weak("No comparison has been run yet.");
+            return;
+        };
+        let sample = run.comparison.sample();
+        let source = run.comparison.left();
+        let right = run.comparison.right();
+        ui.label(format!(
+            "{} · {} · {} boundary   vs   {} · {} · {} boundary",
+            source.mode(),
+            source.rule_string(),
+            source.boundary().as_str(),
+            right.mode(),
+            right.rule_string(),
+            right.boundary().as_str()
+        ));
+        let progress = (sample.generation as f32 / run.total as f32).min(1.0);
+        ui.add(
+            egui::ProgressBar::new(progress)
+                .desired_width(240.0)
+                .show_percentage(),
+        );
+        ui.label(format!(
+            "generation {}: population {} vs {}, entropy {:.3} vs {:.3} bits/cell",
+            sample.generation,
+            sample.left_population,
+            sample.right_population,
+            sample.left_entropy,
+            sample.right_entropy
+        ));
+        match sample.hamming_distance {
+            Some(distance) => {
+                ui.label(format!(
+                    "Hamming distance: {distance} differing active cells"
+                ));
+            }
+            None => {
+                ui.weak("Hamming distance suppressed: the two sides use different state sets.");
+            }
+        }
+        if run.cancelled {
+            ui.weak("Stopped; showing partial results.");
+        }
+
+        let points: Vec<[f64; 2]> = run
+            .samples
+            .iter()
+            .map(|sample| {
+                [
+                    sample.generation as f64,
+                    sample.hamming_distance.unwrap_or(0) as f64,
+                ]
+            })
+            .collect();
+        egui_plot::Plot::new("comparison_plot")
+            .height(130.0)
+            .allow_drag(false)
+            .allow_zoom(false)
+            .allow_scroll(false)
+            .allow_boxed_zoom(false)
+            .x_axis_label("generation")
+            .y_axis_label("differing active cells")
+            .show(ui, |plot_ui| {
+                plot_ui.line(egui_plot::Line::new("distance", points).width(1.5));
+            });
+
+        egui::ScrollArea::vertical()
+            .max_height(150.0)
+            .show(ui, |ui| {
+                egui::Grid::new("comparison_grid")
+                    .num_columns(5)
+                    .striped(true)
+                    .spacing([12.0, 2.0])
+                    .show(ui, |ui| {
+                        for header in ["gen", "pop L", "pop R", "entropy L", "entropy R"] {
+                            ui.label(egui::RichText::new(header).strong().small());
+                        }
+                        ui.end_row();
+                        for sample in &run.samples {
+                            ui.label(sample.generation.to_string());
+                            ui.label(sample.left_population.to_string());
+                            ui.label(sample.right_population.to_string());
+                            ui.label(format!("{:.3}", sample.left_entropy));
+                            ui.label(format!("{:.3}", sample.right_entropy));
                             ui.end_row();
                         }
                     });

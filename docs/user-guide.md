@@ -32,7 +32,8 @@ cargo run --release -- --steps 250 --png growth.png --stats   # headless
 - The timeline scrubber under the canvas steps back through the recent past;
   stepping from a scrubbed position forks the history.
 - The Statistics card shows population, entropy, bounds and cycle period.
-- The Analysis menu runs damage-spreading and elementary-rule sweeps without
+- The Analysis menu runs damage-spreading, elementary-rule sweeps and a
+  configuration comparison (same grid, alternate rule or boundary) without
   touching the working grid.
 
 ## Saving and exporting

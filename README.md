@@ -58,8 +58,10 @@ for the full collection. Packaging notes live in
 - **Live statistics** — population chart with axes, peak/min/average, entropy,
   bounding box, cycle period, and CSV export.
 - **Analysis panel** — isolated damage-spreading experiments (two copies one cell
-  apart, plotted from generation zero) and cancellable, incremental sweeps of all
-  256 elementary rules. Neither experiment changes the working grid.
+  apart, plotted from generation zero), cancellable, incremental sweeps of all
+  256 elementary rules, and a comparison workspace that runs the current grid
+  under an alternate rule or boundary in lockstep, reporting population, entropy
+  and Hamming distance side by side. None of these change the working grid.
 - **Universal computation** — Rule 110 (Turing complete), plus the Game of Life,
   Wireworld (with a circulating-signal clock) and Langton's Ant, with the tooling
   to study them: seeded runs, cycle detection, parameter sweeps and

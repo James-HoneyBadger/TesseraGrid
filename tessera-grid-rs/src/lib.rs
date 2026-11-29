@@ -10,6 +10,7 @@
 pub mod app;
 pub mod automata;
 pub mod cli;
+pub mod comparison;
 pub mod core;
 pub mod experiment;
 pub mod export;

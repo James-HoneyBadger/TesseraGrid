@@ -141,6 +141,10 @@ pub struct TesseraGridApp {
     sensitivity: Option<analysis::Sensitivity>,
     sensitivity_generations: u32,
     sweep: Option<analysis::SweepResult>,
+    comparison: Option<analysis::ComparisonRun>,
+    compare_rule_input: String,
+    compare_boundary: BoundaryMode,
+    compare_steps: u32,
 
     // ── Help & gallery modals ────────────────────────────────────────────────
     show_help: bool,
@@ -282,6 +286,10 @@ impl TesseraGridApp {
             sensitivity: None,
             sensitivity_generations: 120,
             sweep: None,
+            comparison: None,
+            compare_rule_input: "B3/S23".to_owned(),
+            compare_boundary: BoundaryMode::Wrap,
+            compare_steps: 100,
             show_help: false,
             show_gallery: false,
             show_about: false,

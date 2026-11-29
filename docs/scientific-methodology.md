@@ -18,6 +18,10 @@ means the newest row only, excluding space-time history.
   changes one active cell, and reports distance and normalized fraction at every
   elapsed step including zero. `ln(final distance) / N` is a descriptive
   finite-time log separation, not a Lyapunov exponent or proof of chaos.
+- **Configuration comparison** — the Analysis panel runs the current grid under
+  an alternate rule or boundary in lockstep and reports population, entropy and
+  Hamming distance per generation. Hamming distance is only reported when both
+  sides use the same state set and dimensions; otherwise it is suppressed.
 - **Cycle** — exact equality of evolution states (including auxiliary state)
   verified after a hash match. Generation zero is observed. Retention is bounded
   to 250,000 entries and 32 MiB of state payloads; "not observed" means no
