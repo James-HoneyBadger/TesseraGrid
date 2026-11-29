@@ -33,6 +33,15 @@ impl TesseraGridApp {
                     self.copy_rle_to_clipboard();
                 }
                 ui.separator();
+                if ui.button("Save Pattern to Library…").clicked() {
+                    self.show_library_save = true;
+                    ui.close();
+                }
+                if ui.button("Pattern Library…").clicked() {
+                    self.show_library = true;
+                    ui.close();
+                }
+                ui.separator();
                 if ui.button("Quit").clicked() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }

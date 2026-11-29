@@ -147,6 +147,9 @@ pub struct TesseraGridApp {
     show_gallery: bool,
     show_about: bool,
     show_guides: bool,
+    show_library: bool,
+    show_library_save: bool,
+    library_name_input: String,
     gallery_filter: String,
 
     // ── Tool mode & selection ─────────────────────────────────────────────────
@@ -164,6 +167,8 @@ pub struct TesseraGridApp {
     iso_cache: Option<IsoCache>,
     /// Last computed statistics, throttled by time and grid revision.
     metrics_cache: Option<(Instant, u64, crate::core::analysis::Metrics)>,
+    /// Persistent local pattern library.
+    library: crate::library::PatternLibrary,
 
     // ── Persisted layout ─────────────────────────────────────────────────────
     panel_width: f32,
@@ -182,6 +187,11 @@ impl TesseraGridApp {
             .copied()
             .find(|m| m.as_str() == cfg.boundary)
             .unwrap_or_default();
+
+        let (library, library_error) = match crate::library::PatternLibrary::load() {
+            Ok(library) => (library, None),
+            Err(err) => (crate::library::PatternLibrary::default(), Some(err)),
+        };
 
         let mut sim = Simulation::new(
             &cfg.automaton_mode,
@@ -260,7 +270,9 @@ impl TesseraGridApp {
             gen_sample_time: Instant::now(),
             gen_sample_generation: 0,
 
-            status_msg: config_warning.map(|msg| (msg, Instant::now())),
+            status_msg: config_warning
+                .or(library_error)
+                .map(|msg| (msg, Instant::now())),
 
             canvas_rect: egui::Rect::ZERO,
             hover_cell: None,
@@ -274,6 +286,9 @@ impl TesseraGridApp {
             show_gallery: false,
             show_about: false,
             show_guides: false,
+            show_library: false,
+            show_library_save: false,
+            library_name_input: "My pattern".to_owned(),
             gallery_filter: String::new(),
             tool_mode: if cfg.tool_mode == "Select" {
                 ToolMode::Select
@@ -293,6 +308,7 @@ impl TesseraGridApp {
             iso_height: cfg.iso_height,
             iso_cache: None,
             metrics_cache: None,
+            library,
             panel_width: cfg.panel_width,
             theme_key: None,
         }

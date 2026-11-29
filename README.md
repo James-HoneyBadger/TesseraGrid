@@ -46,6 +46,9 @@ rename, themes, timeline and pattern editor.
 - **Guided exercises** — seven reproducible starting points (still lives,
   oscillators, boundary comparisons, Methuselahs, elementary rules, HighLife
   replicators and a Wireworld clock) with explanations and what to watch for.
+- **Pattern library** — save the current grid under a name, then load or delete
+  it later; the library is a local JSON file next to the configuration, so it
+  never leaves the machine.
 - **Undo / redo** — 100 snapshots (capped at 128 MB) covering every edit,
   including generation and the ant's position.
 - **Live statistics** — population chart with axes, peak/min/average, entropy,

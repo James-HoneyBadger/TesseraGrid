@@ -14,6 +14,7 @@ pub mod core;
 pub mod experiment;
 pub mod export;
 pub mod guided;
+pub mod library;
 pub mod patterns;
 pub mod rle;
 pub mod sim;

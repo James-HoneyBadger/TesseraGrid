@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Persistent pattern library** (File menu): save the current grid under a
+  name, then load or delete it later. Patterns are stored locally as RLE plus
+  auxiliary state next to the configuration, so nothing leaves the machine.
 - **Guided exercises** (Help menu): seven reproducible starting points covering
   still lives, oscillators, boundary conditions, Methuselahs, elementary rules,
   HighLife replicators and a Wireworld clock, each with an explanation and what

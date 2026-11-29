@@ -6,5 +6,6 @@ mod editor;
 mod gallery;
 mod guides;
 mod help;
+mod library;
 mod resize;
 mod run_n;
