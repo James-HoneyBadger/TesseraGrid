@@ -4,6 +4,32 @@ All notable changes to Tessera Grid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.5.1] — 2026-11-29
+
+### Fixed
+- **Exact-state serialization preserved the spatial offset.** Experiment
+  definitions (schema v2) and new pattern-library entries now store the exact
+  starting state as absolute-coordinate RLE instead of cropping to the
+  occupied bounding box, so off-center hand-painted states replay cell-for-cell
+  where they were drawn. Legacy v1 experiment and library entries keep their
+  historical top-left placement; the coordinates they lost when they were
+  written cannot be recovered and are documented, not silently shifted.
+- Exact-state loading now rejects truncated, malformed or dimension-mismatched
+  RLE instead of silently clamping or dropping cells. Portable RLE import stays
+  permissive for LifeWiki/Golly documents.
+- RLE coordinate accumulation no longer overflows: hostile documents that push
+  the cursor to `i32::MAX` through thousands of maximum-size runs previously
+  panicked in debug builds when computing the pattern extent.
+- Persistent user data (configuration, pattern library, experiment definitions
+  and `.tessera` state files) is now written through a temporary file in the
+  destination directory and atomically renamed into place, so an interrupted
+  write cannot truncate a previously valid file. Reads are size-capped before
+  allocation, and oversized or invalid files are reported rather than silently
+  replaced with defaults.
+- The pattern-library delete and save actions now persist a copy and swap it in
+  only on success, so a failed write can no longer desynchronize the in-memory
+  library from the file on disk.
+
 ## [6.5.0] — 2026-11-28
 
 ### Added

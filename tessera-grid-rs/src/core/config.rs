@@ -195,42 +195,58 @@ impl AppConfig {
     /// does not exist yet. Returns a warning when a file could not be parsed.
     pub fn try_load() -> (Self, Option<String>) {
         let path = Self::config_path();
-        if let Ok(data) = std::fs::read_to_string(&path) {
-            return match Self::parse(&data) {
-                Ok(mut cfg) => {
-                    cfg.sanitize();
-                    (cfg, None)
-                }
-                Err(err) => {
-                    // Keep the unparseable file: the next save would otherwise
-                    // overwrite settings the user could still repair by hand.
-                    let backup = path.with_extension("json.bak");
-                    let note = match std::fs::copy(&path, &backup) {
-                        Ok(_) => format!(" (saved a copy to {})", backup.display()),
-                        Err(_) => String::new(),
-                    };
-                    (
-                        Self::default(),
-                        Some(format!(
-                            "Config at {} is unusable ({err}); using defaults{note}",
-                            path.display()
-                        )),
-                    )
-                }
-            };
+        match crate::persist::read_to_string_optional(&path, crate::persist::MAX_CONFIG_BYTES) {
+            Ok(Some(data)) => {
+                return match Self::parse(&data) {
+                    Ok(mut cfg) => {
+                        cfg.sanitize();
+                        (cfg, None)
+                    }
+                    Err(err) => {
+                        // Keep the unparseable file: the next save would otherwise
+                        // overwrite settings the user could still repair by hand.
+                        let backup = path.with_extension("json.bak");
+                        let note = match std::fs::copy(&path, &backup) {
+                            Ok(_) => format!(" (saved a copy to {})", backup.display()),
+                            Err(_) => String::new(),
+                        };
+                        (
+                            Self::default(),
+                            Some(format!(
+                                "Config at {} is unusable ({err}); using defaults{note}",
+                                path.display()
+                            )),
+                        )
+                    }
+                };
+            }
+            Ok(None) => {}
+            Err(err) => {
+                // A config that exists but cannot be read (permissions, size)
+                // is reported rather than silently replaced with defaults.
+                return (
+                    Self::default(),
+                    Some(format!("Cannot read {}: {err}", path.display())),
+                );
+            }
         }
 
         let legacy = Self::legacy_config_path();
         if legacy != path {
-            if let Ok(data) = std::fs::read_to_string(&legacy) {
-                if let Ok(mut cfg) = Self::parse(&data) {
-                    cfg.sanitize();
-                    let _ = cfg.save();
-                    return (
-                        cfg,
-                        Some(format!("Imported settings from {}", legacy.display())),
-                    );
+            match crate::persist::read_to_string_optional(&legacy, crate::persist::MAX_CONFIG_BYTES)
+            {
+                Ok(Some(data)) => {
+                    if let Ok(mut cfg) = Self::parse(&data) {
+                        cfg.sanitize();
+                        let _ = cfg.save();
+                        return (
+                            cfg,
+                            Some(format!("Imported settings from {}", legacy.display())),
+                        );
+                    }
                 }
+                Ok(None) => {}
+                Err(_) => {}
             }
         }
 
@@ -290,7 +306,7 @@ impl AppConfig {
         }
         let data = serde_json::to_string_pretty(self)
             .map_err(|e| format!("Cannot serialise config: {e}"))?;
-        std::fs::write(&path, data).map_err(|e| format!("Cannot write {}: {e}", path.display()))
+        crate::persist::write_atomic(&path, data.as_bytes())
     }
 }
 

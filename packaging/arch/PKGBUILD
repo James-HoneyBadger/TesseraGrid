@@ -6,7 +6,7 @@
 # publish without maintainer authorization.
 
 pkgname=tessera-grid
-pkgver=6.5.0
+pkgver=6.5.1
 pkgrel=1
 pkgdesc="Native cellular-automaton simulator (Rust/egui)"
 arch=('x86_64')
@@ -16,7 +16,7 @@ depends=('gcc-libs' 'libx11' 'libxkbcommon' 'wayland' 'libgl')
 makedepends=('cargo')
 options=(!lto)
 source=("$pkgname-$pkgver.tar.gz::https://github.com/James-HoneyBadger/TesseraGrid/archive/refs/tags/v$pkgver.tar.gz")
-# Fill in with `makepkg -g` once the v6.5.0 tag exists and the archive is
+# Fill in with `makepkg -g` once the v6.5.1 tag exists and the archive is
 # stable. SKIP is not acceptable for a published AUR package.
 sha256sums=('SKIP')
 

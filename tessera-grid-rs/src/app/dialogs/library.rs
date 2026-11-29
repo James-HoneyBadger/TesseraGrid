@@ -48,13 +48,21 @@ impl TesseraGridApp {
                                         }
                                         if ui.button("Delete").clicked() {
                                             let name = entry.name.clone();
-                                            self.library.remove(&name);
-                                            if let Err(err) = self.library.save() {
-                                                self.set_status(format!(
-                                                    "Library save failed: {err}"
-                                                ));
-                                            } else {
-                                                self.set_status(format!("Deleted '{name}'"));
+                                            // Mutate a copy and persist it first, so a
+                                            // failed write leaves both memory and disk
+                                            // unchanged instead of deleting only in memory.
+                                            let mut updated = self.library.clone();
+                                            updated.remove(&name);
+                                            match updated.save() {
+                                                Ok(()) => {
+                                                    self.library = updated;
+                                                    self.set_status(format!("Deleted '{name}'"));
+                                                }
+                                                Err(err) => {
+                                                    self.set_status(format!(
+                                                        "Library save failed: {err}"
+                                                    ));
+                                                }
                                             }
                                         }
                                     });
@@ -92,19 +100,24 @@ impl TesseraGridApp {
                         match self.capture_library_entry() {
                             Ok(mut entry) => {
                                 entry.name = self.library_name_input.trim().to_owned();
-                                match self.library.upsert(entry) {
-                                    Ok(()) => {
-                                        if let Err(err) = self.library.save() {
-                                            self.set_status(format!("Library save failed: {err}"));
-                                        } else {
+                                // Mutate a copy and persist it before swapping it in,
+                                // so a failed write cannot desynchronise memory from disk.
+                                let mut updated = self.library.clone();
+                                match updated.upsert(entry) {
+                                    Ok(()) => match updated.save() {
+                                        Ok(()) => {
+                                            self.library = updated;
                                             self.set_status(format!(
                                                 "Saved '{}' to the pattern library",
                                                 self.library_name_input.trim()
                                             ));
+                                            self.show_library_save = false;
+                                            ui.close();
                                         }
-                                        self.show_library_save = false;
-                                        ui.close();
-                                    }
+                                        Err(err) => {
+                                            self.set_status(format!("Library save failed: {err}"));
+                                        }
+                                    },
                                     Err(err) => self.set_status(format!("Save failed: {err}")),
                                 }
                             }
@@ -136,8 +149,9 @@ impl TesseraGridApp {
             boundary: self.sim.boundary(),
             width: self.sim.width(),
             height: self.sim.height(),
-            rle: crate::rle::encode(&grid, &self.sim.rule_string()),
+            rle: crate::rle::encode_exact(&grid, &self.sim.rule_string()),
             aux: crate::experiment::hex_encode(&self.sim.aux_state()),
+            version: crate::library::LIBRARY_ENTRY_VERSION,
         })
     }
 
@@ -184,19 +198,29 @@ impl TesseraGridApp {
         sim: &mut crate::sim::Simulation,
         entry: &LibraryEntry,
     ) -> Result<(), String> {
-        let pattern = crate::rle::parse(&entry.rle);
-        let mut cells = vec![0u8; entry.width * entry.height];
-        for &(x, y, state) in &pattern.cells {
-            if x >= 0 && y >= 0 && (x as usize) < entry.width && (y as usize) < entry.height {
-                cells[y as usize * entry.width + x as usize] = state;
-            }
-        }
         let aux = if entry.aux.is_empty() {
             Vec::new()
         } else {
             crate::experiment::hex_decode(&entry.aux)
                 .map_err(|_| "pattern auxiliary state is not valid hex".to_owned())?
         };
+        let mut cells = vec![0u8; entry.width * entry.height];
+        if entry.version >= crate::library::LIBRARY_ENTRY_VERSION {
+            let pattern =
+                crate::rle::parse_exact(&entry.rle, entry.width, entry.height, sim.max_state())?;
+            for &(x, y, state) in &pattern.cells {
+                cells[y as usize * entry.width + x as usize] = state;
+            }
+        } else {
+            // Legacy portable RLE: cells were cropped when saved, so they keep
+            // the historical top-left placement.
+            let pattern = crate::rle::parse(&entry.rle);
+            for &(x, y, state) in &pattern.cells {
+                if x >= 0 && y >= 0 && (x as usize) < entry.width && (y as usize) < entry.height {
+                    cells[y as usize * entry.width + x as usize] = state;
+                }
+            }
+        }
         sim.restore_state(&cells, &aux, 0)
     }
 }

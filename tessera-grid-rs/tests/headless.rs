@@ -389,7 +389,7 @@ fn experiment_definitions_save_and_rerun_reproducibly() {
     );
 
     let text = std::fs::read_to_string(&experiment).unwrap();
-    assert!(text.contains("\"version\": 1"), "{text}");
+    assert!(text.contains("\"version\": 2"), "{text}");
     assert!(text.contains("\"automaton\": \"Custom Rules\""), "{text}");
     assert!(text.contains("\"initial_rle\""), "{text}");
 

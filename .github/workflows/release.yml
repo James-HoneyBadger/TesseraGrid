@@ -47,12 +47,15 @@ jobs:
           - os: ubuntu-latest
             asset: tessera-linux-x86_64
             binary: tessera
+            expect_arch: x86-64
           - os: windows-latest
             asset: tessera-windows-x86_64.exe
             binary: tessera.exe
+            expect_arch: x86-64
           - os: macos-latest
             asset: tessera-macos-arm64
             binary: tessera
+            expect_arch: arm64
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -81,7 +84,12 @@ jobs:
           "dist/${{ matrix.asset }}" --list-modes
       - name: Verify binary architecture
         shell: bash
-        run: file "dist/${{ matrix.asset }}"
+        run: |
+          file "dist/${{ matrix.asset }}"
+          file "dist/${{ matrix.asset }}" | grep -q "${{ matrix.expect_arch }}" || {
+            echo "binary architecture does not match '${{ matrix.expect_arch }}'"
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}

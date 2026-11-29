@@ -4,13 +4,20 @@
 //! LifeWiki as well as the multi-state extension (`A`..`X` for states 1..=24).
 
 use crate::core::Grid;
+use crate::sim::MAX_GRID_SIDE;
 
-/// Largest number of live cells a single document may decode to.
+/// Largest number of live cells a single *portable* document may decode to.
 ///
 /// RLE is extremely compact — `2000000000o!` is a valid 13-byte document that
 /// names two billion cells — so the parser must bound expansion. 8 Mi cells is
 /// 96 MiB of `RlePattern` entries and far beyond any hand-drawn pattern.
 pub const MAX_CELLS: usize = 8 * 1024 * 1024;
+
+/// Largest number of live cells an *exact-state* document may decode to: one
+/// full maximum-size grid. Exact-state RLE is written by the engine (never
+/// pasted by a user), so it must be able to round-trip every supported grid,
+/// including the densest `MAX_GRID_SIDE × MAX_GRID_SIDE` population.
+pub const MAX_GRID_CELLS: usize = MAX_GRID_SIDE * MAX_GRID_SIDE;
 
 /// Largest run length accepted for a single token.
 ///
@@ -45,6 +52,11 @@ impl RlePattern {
 /// Parse an RLE document. Comments (`#`) and the `x = …, y = …, rule = …` header
 /// are optional; whitespace inside the body is ignored.
 pub fn parse(source: &str) -> RlePattern {
+    parse_with_limit(source, MAX_CELLS)
+}
+
+/// Parse an RLE document with an explicit cell-expansion cap.
+fn parse_with_limit(source: &str, max_cells: usize) -> RlePattern {
     let mut width = None;
     let mut height = None;
     let mut rule = None;
@@ -119,7 +131,7 @@ pub fn parse(source: &str) -> RlePattern {
                 }
                 let state = if ch == 'o' { 1 } else { ch as u8 - b'A' + 1 };
                 for _ in 0..run {
-                    if cells.len() >= MAX_CELLS {
+                    if cells.len() >= max_cells {
                         truncated = true;
                         break 'document;
                     }
@@ -151,8 +163,16 @@ pub fn parse(source: &str) -> RlePattern {
         ));
     }
 
-    let computed_w = cells.iter().map(|&(x, _, _)| x + 1).max().unwrap_or(0) as usize;
-    let computed_h = cells.iter().map(|&(_, y, _)| y + 1).max().unwrap_or(0) as usize;
+    let computed_w = cells
+        .iter()
+        .map(|&(x, _, _)| x.saturating_add(1))
+        .max()
+        .unwrap_or(0) as usize;
+    let computed_h = cells
+        .iter()
+        .map(|&(_, y, _)| y.saturating_add(1))
+        .max()
+        .unwrap_or(0) as usize;
     if let Some(declared) = width {
         if declared < computed_w {
             warn(format!(
@@ -178,6 +198,52 @@ pub fn parse(source: &str) -> RlePattern {
     }
 }
 
+/// Parse an *exact-state* RLE document and reject anything that is not a clean,
+/// complete encoding of the declared grid.
+///
+/// Portable imports stay permissive so existing LifeWiki/Golly files keep
+/// loading; experiment and pattern-library restore must be strict instead. Any
+/// truncation, parser warning, header/dimension mismatch, out-of-grid cell or
+/// out-of-range state is an error rather than a silently altered grid.
+pub fn parse_exact(
+    source: &str,
+    width: usize,
+    height: usize,
+    max_state: u8,
+) -> Result<RlePattern, String> {
+    let pattern = parse_with_limit(source, MAX_GRID_CELLS);
+    if pattern.truncated {
+        return Err(format!(
+            "RLE is truncated or exceeds the {MAX_GRID_CELLS}-cell exact-state limit"
+        ));
+    }
+    if !pattern.warnings.is_empty() {
+        return Err(format!(
+            "invalid exact-state RLE: {}",
+            pattern.warnings.join("; ")
+        ));
+    }
+    if pattern.width != width || pattern.height != height {
+        return Err(format!(
+            "RLE declares {}x{} but the grid is {width}x{height}",
+            pattern.width, pattern.height
+        ));
+    }
+    for &(x, y, state) in &pattern.cells {
+        if x < 0 || y < 0 || x as usize >= width || y as usize >= height {
+            return Err(format!(
+                "RLE cell at ({x}, {y}) is outside the {width}x{height} grid"
+            ));
+        }
+        if state > max_state {
+            return Err(format!(
+                "RLE cell state {state} exceeds the {max_state}-state automaton"
+            ));
+        }
+    }
+    Ok(pattern)
+}
+
 /// Consume the pending run length.
 ///
 /// Returns the raw count so callers can reject a run longer than [`MAX_RUN`].
@@ -190,20 +256,43 @@ fn take_count(count: &mut u32, has_count: &mut bool) -> u32 {
     n.max(1)
 }
 
-/// Encode the grid as RLE using `rule` in the header.
+/// Encode the grid as *portable* RLE using `rule` in the header.
+///
+/// The pattern is cropped to the occupied bounding box, matching the Golly /
+/// LifeWiki convention where `x`/`y` describe the pattern rather than its
+/// placement. Empty grids encode as `x = 0, y = 0`.
 pub fn encode(grid: &Grid, rule: &str) -> String {
-    let Some((x0, y0, x1, y1)) = bounds(grid) else {
-        return format!("x = 0, y = 0, rule = {rule}\n!");
-    };
+    match bounds(grid) {
+        Some((x0, y0, x1, y1)) => encode_region(grid, rule, x0, y0, x1 - x0 + 1, y1 - y0 + 1),
+        None => format!("x = 0, y = 0, rule = {rule}\n!"),
+    }
+}
 
-    let width = x1 - x0 + 1;
-    let height = y1 - y0 + 1;
+/// Encode the grid as *exact-state* RLE using `rule` in the header.
+///
+/// Unlike [`encode`], every cell keeps its absolute grid coordinate: the
+/// document spans the full grid (including empty margins), so decoding the
+/// cells back into a grid of the declared dimensions reproduces the original
+/// state cell-for-cell without losing the spatial offset.
+pub fn encode_exact(grid: &Grid, rule: &str) -> String {
+    encode_region(grid, rule, 0, 0, grid.width, grid.height)
+}
+
+fn encode_region(
+    grid: &Grid,
+    rule: &str,
+    x0: usize,
+    y0: usize,
+    width: usize,
+    height: usize,
+) -> String {
+    let (x1, y1) = (x0 + width, y0 + height);
     let mut tokens: Vec<String> = Vec::new();
     let mut pending_empty_rows = 0usize;
 
-    for y in y0..=y1 {
+    for y in y0..y1 {
         let mut runs: Vec<(u8, u32)> = Vec::new();
-        for x in x0..=x1 {
+        for x in x0..x1 {
             let state = grid.get(y, x);
             match runs.last_mut() {
                 Some((last_state, count)) if *last_state == state => *count += 1,
@@ -237,6 +326,8 @@ pub fn encode(grid: &Grid, rule: &str) -> String {
         tokens.push("$".to_owned());
     }
 
+    // Trailing empty rows carry no cells and every encoded cell already has an
+    // absolute coordinate, so dropping them never moves a pattern.
     if tokens.last().is_some_and(|token| token == "$") {
         tokens.pop();
     }
@@ -324,8 +415,84 @@ mod tests {
     }
 
     #[test]
+    fn exact_encoding_preserves_absolute_coordinates() {
+        let mut grid = Grid::new(8, 6);
+        // An off-center block: rows 2-3, columns 3-4.
+        for &(x, y) in &[(3, 2), (4, 2), (3, 3), (4, 3)] {
+            grid.set(y, x, 1);
+        }
+        let encoded = encode_exact(&grid, "B3/S23");
+        assert!(
+            encoded.starts_with("x = 8, y = 6, rule = B3/S23\n"),
+            "{encoded}"
+        );
+        let parsed = parse_exact(&encoded, 8, 6, 1).expect("exact parse");
+        assert_eq!(parsed.width, 8);
+        assert_eq!(parsed.height, 6);
+        let mut cells = vec![0u8; 8 * 6];
+        for &(x, y, state) in &parsed.cells {
+            cells[y as usize * 8 + x as usize] = state;
+        }
+        assert_eq!(cells, grid.cells, "cell-for-cell equality");
+    }
+
+    #[test]
+    fn exact_encoding_round_trips_an_empty_grid() {
+        let grid = Grid::new(7, 4);
+        let encoded = encode_exact(&grid, "B3/S23");
+        assert!(encoded.starts_with("x = 7, y = 4"), "{encoded}");
+        let parsed = parse_exact(&encoded, 7, 4, 1).expect("exact parse");
+        assert!(parsed.cells.is_empty());
+    }
+
+    #[test]
+    fn portable_encoding_still_crops_to_the_bounding_box() {
+        let mut grid = Grid::new(8, 6);
+        grid.set(2, 3, 1);
+        let encoded = encode(&grid, "B3/S23");
+        assert!(encoded.starts_with("x = 1, y = 1"), "{encoded}");
+    }
+
+    #[test]
+    fn exact_parsing_rejects_truncated_documents() {
+        let truncated = "x = 4, y = 4, rule = B3/S23\n2000000000o!";
+        let err = parse_exact(truncated, 4, 4, 1).expect_err("truncation must fail");
+        assert!(err.contains("truncated"), "{err}");
+    }
+
+    #[test]
+    fn exact_parsing_rejects_header_dimension_mismatches() {
+        let bad = "x = 3, y = 3, rule = B3/S23\nbo$2bo$3o!";
+        let err = parse_exact(bad, 8, 6, 1).expect_err("dimension mismatch must fail");
+        assert!(err.contains("declares 3x3"), "{err}");
+    }
+
+    #[test]
+    fn exact_parsing_rejects_out_of_grid_cells() {
+        // Declared 2x2 but the body spans three rows: the parser flags the
+        // undersized declaration, and exact-state loading turns that into an
+        // error instead of silently dropping the overflow.
+        let bad = "x = 2, y = 2, rule = B3/S23\n3o$3o$3o!";
+        let err = parse_exact(bad, 2, 2, 1).expect_err("out-of-grid cell must fail");
+        assert!(err.contains("declared width"), "{err}");
+    }
+
+    #[test]
+    fn exact_parsing_rejects_states_above_the_automaton_maximum() {
+        let bad = "x = 1, y = 1, rule = B3/S23\nB!";
+        let err = parse_exact(bad, 1, 1, 1).expect_err("state range must fail");
+        assert!(err.contains("state 2 exceeds"), "{err}");
+    }
+
+    #[test]
+    fn exact_parsing_reports_parser_warnings_as_errors() {
+        let bad = "x = 3, y = 3\nboZ$2bo$3o!";
+        let err = parse_exact(bad, 3, 3, 1).expect_err("unknown character must fail");
+        assert!(err.contains("unknown character"), "{err}");
+    }
+
+    #[test]
     fn huge_run_lengths_are_capped() {
-        // 13 bytes that used to request two billion cells.
         let pattern = parse("x = 1, y = 1, rule = B3/S23\n2000000000o!");
         assert!(
             pattern.cells.len() <= MAX_CELLS,
@@ -347,6 +514,22 @@ mod tests {
     fn rows_longer_than_the_run_cap_are_truncated() {
         let pattern = parse("9999999999$o!");
         assert!(pattern.truncated);
+    }
+
+    #[test]
+    fn saturated_coordinate_accumulation_does_not_overflow() {
+        // Thousands of maximum-size dead runs push the x cursor to i32::MAX
+        // via saturating addition. The computed extent must not add one past
+        // that value and wrap; it used to panic in debug builds.
+        let mut document = String::new();
+        for _ in 0..2148 {
+            document.push_str("1000000b");
+        }
+        document.push_str("o!");
+        let pattern = parse(&document);
+        assert!(!pattern.cells.is_empty());
+        assert_eq!(pattern.cells[0].0, i32::MAX);
+        assert_eq!(pattern.width, i32::MAX as usize, "extent is saturated");
     }
 
     #[test]

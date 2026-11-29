@@ -31,10 +31,10 @@ Validation steps required before publishing (not yet run here):
 
 ```bash
 cd packaging/arch
-makepkg -g   # fill the real sha256sums after the v6.5.0 tag exists
+makepkg -g   # fill the real sha256sums after the v6.5.1 tag exists
 makepkg --printsrcinfo > .SRCINFO
 namcap PKGBUILD
-namcap tessera-grid-6.5.0-1-x86_64.pkg.tar.zst
+namcap tessera-grid-6.5.1-1-x86_64.pkg.tar.zst
 
 # Clean-chroot build (Arch devtools):
 extra-x86_64-build
@@ -42,7 +42,7 @@ extra-x86_64-build
 
 Known open items:
 
-- `sha256sums` is `SKIP` until the `v6.5.0` source tag exists.
+- `sha256sums` is `SKIP` until the `v6.5.1` source tag exists.
 - The `depends`/`makedepends` lists are best-effort and need `namcap` review.
 - The package must not touch user data: it only installs under `/usr`, and the
   application writes configuration and pattern libraries under the user's own

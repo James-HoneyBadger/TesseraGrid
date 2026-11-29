@@ -21,17 +21,28 @@ newer files are rejected rather than reinterpreted.
 ## Experiment definitions
 
 `--save-experiment` writes a versioned JSON definition (see
-[experiments.md](experiments.md)) capturing the exact initial state as RLE plus
-hex-encoded auxiliary state.
+[experiments.md](experiments.md)) capturing the exact initial state. Schema v2
+stores the cells as **exact-state RLE**: the document spans the full grid so
+every cell keeps its absolute coordinate, and the header `x`/`y` must match the
+grid dimensions. Schema v1 stored portable (cropped) RLE, so its spatial offset
+was lost when it was written; those files still load with the documented
+top-left placement.
 
 ## Pattern library
 
 The File-menu pattern library stores user patterns as a local JSON file
-(`patterns.json`) next to the configuration, with the same RLE-plus-aux
-encoding, so saved patterns survive restarts and never leave the machine.
+(`patterns.json`) next to the configuration. New entries are written with the
+same exact-state RLE-plus-aux encoding as schema-v2 experiments and carry a
+`version` field; older entries without the field keep the legacy portable-RLE
+behavior.
 
 ## Conversion loss
 
 Converting a multi-state automaton to 2-state RLE is lossy; Tessera Grid only
 exports in the active automaton's own rule, and importing a multi-state RLE
 into a 2-state mode clamps states to the mode maximum (reported, not silent).
+
+Exact-state RLE is not portable in the Golly/LifeWiki sense: it is written by
+and for Tessera Grid to reproduce an exact simulation state, and it encodes
+empty margins that a portable exporter would crop away. The clipboard and
+`--rle` export continue to write portable, cropped RLE.

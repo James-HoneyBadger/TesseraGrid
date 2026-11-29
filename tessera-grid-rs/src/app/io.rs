@@ -224,7 +224,7 @@ impl TesseraGridApp {
         for (i, pop) in history.iter().enumerate() {
             out.push_str(&format!("{},{pop}\n", first_generation + i as u64 + 1));
         }
-        match std::fs::write(&path, out) {
+        match crate::persist::write_atomic(&path, out.as_bytes()) {
             Ok(()) => self.set_status(format!("Saved {}", path.display())),
             Err(err) => self.set_status(format!("CSV write failed: {err}")),
         }
@@ -237,7 +237,7 @@ impl TesseraGridApp {
         {
             let state = SavedState::capture(&self.sim);
             match serde_json::to_string_pretty(&state) {
-                Ok(text) => match std::fs::write(&path, &text) {
+                Ok(text) => match crate::persist::write_atomic(&path, text.as_bytes()) {
                     Ok(()) => self.set_status(format!("Saved {}", path.display())),
                     Err(e) => self.set_status(format!("Write error: {e}")),
                 },
@@ -251,7 +251,7 @@ impl TesseraGridApp {
             .add_filter("Tessera Grid state", &["tessera", "lifegrid"])
             .pick_file()
         {
-            match std::fs::read_to_string(&path) {
+            match crate::persist::read_to_string_limited(&path, crate::persist::MAX_STATE_BYTES) {
                 Ok(text) => match serde_json::from_str::<SavedState>(&text) {
                     Ok(state) => {
                         let mut sim = match state.simulation() {

@@ -156,7 +156,7 @@ pub fn run(cli: &Cli) -> Result<(), String> {
         .map_err(|err| format!("GIF export failed: {err}"))?;
     }
     if let Some(path) = &cli.rle {
-        std::fs::write(path, rle::encode(sim.grid(), &sim.rule_string()))
+        crate::persist::write_atomic(path, rle::encode(sim.grid(), &sim.rule_string()).as_bytes())
             .map_err(|err| format!("cannot write {}: {err}", path.display()))?;
     }
     if cli.analyze {

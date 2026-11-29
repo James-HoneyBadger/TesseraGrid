@@ -56,6 +56,14 @@ The exact-state capture means hand-painted grids replay exactly too, not just
 named patterns. Definitions written by a newer build are rejected rather than
 silently reinterpreted.
 
+Schema version 2 stores the exact initial state as absolute-coordinate RLE so
+the spatial offset of every painted cell is preserved. Version 1 definitions
+stored portable RLE cropped to the occupied bounding box; they still load, but
+their original offset was lost when they were written and cannot be recovered,
+so they replay with the historical top-left placement. Exact-state loading is
+strict: truncated, malformed or dimension-mismatched RLE is rejected rather
+than silently altered.
+
 Reproducibility is defined per software version: the same definition on the
 same build uses the same engine and random-number generator, so the state
 sequence matches exactly. Across versions, results may differ if the engine or

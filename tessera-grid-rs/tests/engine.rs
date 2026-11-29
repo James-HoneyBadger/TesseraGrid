@@ -578,3 +578,53 @@ fn forks_preserve_future_evolution_for_every_mode() {
         }
     }
 }
+
+#[test]
+fn experiment_replay_is_cell_for_cell_exact_for_every_mode() {
+    for mode in tessera_grid::automata::ALL_MODES {
+        let mut original = Simulation::new(
+            mode,
+            13,
+            11,
+            RuleSpec::new(BoundaryMode::Wrap, &[0, 3], &[1, 2, 3]).with_elementary(30),
+            "Empty",
+        );
+        original.randomize(42);
+        original.run_steps(3, || false);
+
+        let experiment =
+            tessera_grid::experiment::Experiment::capture(&original, "Random Soup", Some(42), 10);
+        let mut replay = experiment.build_initial().unwrap();
+
+        assert_eq!(
+            replay.state_cells(),
+            original.state_cells(),
+            "{mode} initial cells"
+        );
+        assert_eq!(
+            replay.aux_state(),
+            original.aux_state(),
+            "{mode} initial aux"
+        );
+        assert_eq!(
+            replay.evolution_settings(),
+            original.evolution_settings(),
+            "{mode} settings"
+        );
+
+        for _ in 0..10 {
+            original.step();
+            replay.step();
+            assert_eq!(
+                replay.state_cells(),
+                original.state_cells(),
+                "{mode} evolution"
+            );
+            assert_eq!(
+                replay.aux_state(),
+                original.aux_state(),
+                "{mode} aux evolution"
+            );
+        }
+    }
+}
