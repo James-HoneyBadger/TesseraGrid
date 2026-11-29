@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::AppConfig;
+use crate::core::{AppConfig, BoundaryMode};
 use crate::rle;
 
 /// A named, user-saved pattern.
@@ -16,6 +16,8 @@ pub struct LibraryEntry {
     pub name: String,
     pub automaton: String,
     pub rule: String,
+    #[serde(default)]
+    pub boundary: BoundaryMode,
     pub width: usize,
     pub height: usize,
     /// Canonical starting state in RLE (no render markers).
@@ -109,6 +111,7 @@ mod tests {
             name: name.to_owned(),
             automaton: "Conway's Game of Life".to_owned(),
             rule: "B3/S23".to_owned(),
+            boundary: BoundaryMode::Wrap,
             width: 8,
             height: 8,
             rle: "x = 2, y = 2, rule = B3/S23\n2o$2o!".to_owned(),
@@ -154,5 +157,22 @@ mod tests {
         assert!(library.remove("Block"));
         assert!(!library.remove("Block"));
         assert!(library.entries().is_empty());
+    }
+
+    #[test]
+    fn boundary_is_preserved_and_defaults_for_older_files() {
+        let mut entry = entry("Reflect");
+        entry.boundary = BoundaryMode::Reflect;
+        let mut library = PatternLibrary::default();
+        library.upsert(entry).unwrap();
+        let json = serde_json::to_string(&library.entries()[0]).unwrap();
+        assert!(json.contains("\"boundary\":\"Reflect\""), "{json}");
+        let loaded: LibraryEntry = serde_json::from_str(&json).unwrap();
+        assert_eq!(loaded.boundary, BoundaryMode::Reflect);
+
+        // Older library files omit the field and fall back to Wrap.
+        let old = r#"{"name":"Block","automaton":"Conway's Game of Life","rule":"B3/S23","width":8,"height":8,"rle":"x = 2, y = 2, rule = B3/S23\n2o$2o!","aux":""}"#;
+        let legacy: LibraryEntry = serde_json::from_str(old).unwrap();
+        assert_eq!(legacy.boundary, BoundaryMode::Wrap);
     }
 }

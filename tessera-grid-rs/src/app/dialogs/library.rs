@@ -133,6 +133,7 @@ impl TesseraGridApp {
             name: String::new(),
             automaton: self.sim.mode().to_owned(),
             rule: self.sim.rule_string(),
+            boundary: self.sim.boundary(),
             width: self.sim.width(),
             height: self.sim.height(),
             rle: crate::rle::encode(&grid, &self.sim.rule_string()),
@@ -142,7 +143,7 @@ impl TesseraGridApp {
 
     fn load_library_entry(&mut self, entry: &LibraryEntry) {
         match (crate::sim::EvolutionSettings {
-            boundary: crate::core::BoundaryMode::Wrap,
+            boundary: entry.boundary,
             rule: entry.rule.clone(),
         })
         .build(&entry.automaton, entry.width, entry.height)
@@ -155,7 +156,18 @@ impl TesseraGridApp {
                 self.push_undo();
                 self.sim = sim;
                 self.selected_mode = entry.automaton.clone();
+                self.selected_boundary = self.sim.boundary();
                 self.selected_pattern = "Empty".to_owned();
+                if self.selected_mode == "Custom Rules" {
+                    self.custom_rule_str = self.sim.rule_string();
+                    (self.custom_birth, self.custom_survival) =
+                        crate::automata::LifeLike::try_parse_bs(&self.custom_rule_str)
+                            .expect("validated saved rule");
+                } else if self.selected_mode == "Elementary 1D" {
+                    self.elementary_rule = self.sim.rule_string()[1..]
+                        .parse()
+                        .expect("validated Wolfram rule");
+                }
                 self.running = false;
                 self.selection = None;
                 self.selection_anchor = None;
