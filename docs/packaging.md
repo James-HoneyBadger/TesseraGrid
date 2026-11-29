@@ -31,7 +31,7 @@ Validation steps required before publishing (not yet run here):
 
 ```bash
 cd packaging/arch
-makepkg -g   # fill the real sha256sums after the v6.5.1 tag exists
+makepkg -g   # regenerate sha256sums from the tagged source archive
 makepkg --printsrcinfo > .SRCINFO
 namcap PKGBUILD
 namcap tessera-grid-6.5.1-1-x86_64.pkg.tar.zst
