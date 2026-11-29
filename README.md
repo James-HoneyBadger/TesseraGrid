@@ -15,9 +15,10 @@ RLE import/export, PNG/GIF capture, a live population chart, a timeline scrubber
 an in-app pattern editor, and a headless CLI for scripted runs.
 
 New here? Read the [6.x announcement](docs/announcing-tessera-grid.md) for the
-rename, themes, timeline and pattern editor, or the
+rename, themes, timeline and pattern editor, the
 [educational guide](docs/educational-guide.md) for a self-contained
-introduction to cellular automata. Packaging notes live in
+introduction to cellular automata, or the [documentation index](docs/index.md)
+for the full collection. Packaging notes live in
 [docs/packaging.md](docs/packaging.md).
 
 ---

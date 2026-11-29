@@ -1,0 +1,39 @@
+# Reproducible Experiments
+
+## The definition
+
+`--save-experiment <file>` writes a versioned JSON object containing:
+
+- automaton and rule,
+- grid dimensions and boundary condition,
+- initialization description and random seed,
+- the exact starting state (RLE for cells, hex for auxiliary state),
+- the number of generations,
+- the reported metrics,
+- the software version that wrote it.
+
+`--experiment <file>` re-runs the definition headlessly, restoring the exact
+initial state and stepping through the same engine. On the same build, the
+resulting state sequence is bit-identical.
+
+## Reproducibility limits
+
+- **Per-version**: reproducibility is defined for a given build. The
+  `app_version` field records which build wrote a definition.
+- **Across versions**: if the engine or a rule's reference semantics change,
+  results may differ; that is expected and documented, not silently patched.
+- **Randomness**: random soups take an explicit seed, and the same seed always
+  produces the same soup for a given build.
+- **Future versions**: definitions written by a newer build are rejected.
+
+## Example
+
+```bash
+tessera --rule B36/S23 --randomize --seed 42 --steps 200 \
+    --save-experiment highlife-42.json
+tessera --experiment highlife-42.json
+tessera --experiment highlife-42.json --analysis-csv replay.csv
+```
+
+The GUI can save and load `.tessera` state files; experiment save/load/rerun is
+currently CLI-only.

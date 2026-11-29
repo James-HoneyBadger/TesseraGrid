@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **`docs/packaging.md`** and **`packaging/arch/`**: prepared Arch Linux
   packaging inputs (PKGBUILD, .SRCINFO, desktop entry, AppStream metadata and
   icon) with an explicit list of validation steps still required.
+- **Documentation collection** under `docs/`: an index plus user guide,
+  automata reference, pattern formats, experiments, scientific methodology,
+  CLI reference, accessibility, architecture, troubleshooting and known
+  limitations.
 - **Versioned experiment definitions** (`--save-experiment`, `--experiment`):
   capture the automaton, rule, geometry, boundary, initialization, seed, exact
   starting state (RLE + auxiliary state) and generation count, then re-run the
