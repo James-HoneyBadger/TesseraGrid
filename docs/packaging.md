@@ -12,7 +12,7 @@ maintainer authorization.
 | Arch Linux x86_64 | `packaging/arch/` files written; **not validated** (no `makepkg`/`namcap` on the development Mac) |
 | macOS (Apple Silicon) | `packaging/macos/` (`Info.plist`, `bundle.sh`) written; **not built or notarized** |
 | Windows x86_64 | `packaging/windows/build-zip.ps1` written; **not built** |
-| Release pipeline | Unchanged; hardening planned (checksums, draft releases, architecture verification) |
+| Release pipeline | Hardened: version check, smoke tests, architecture verification, SHA-256 checksums, draft releases |
 
 ## Arch Linux
 
@@ -65,16 +65,18 @@ Not yet built; a simple installer is evaluated only if justified.
 
 ## GitHub release pipeline
 
-The current tag-triggered `release.yml` builds per-platform binaries and
-publishes them immediately. Before any v6.5.0 release it should gain, in this
-order:
+The tag-triggered `release.yml` now enforces, in order:
 
-1. Version-consistency checks (Cargo.toml == Cargo.lock == the tag).
-2. SHA-256 checksums for every artifact.
-3. Packaged-artifact smoke tests (run `tessera --version` and `--list-modes`).
-4. Explicit binary-architecture verification (e.g. `file`, `lipo -info`,
-   `dumpbin /headers`) rather than trusting runner names or filenames.
-5. Draft releases for final maintainer review.
+1. A version-consistency gate: the `v*` tag must equal the `version` in
+   `Cargo.toml`.
+2. Per-platform smoke tests: the built binary runs `--version` and
+   `--list-modes` before it is uploaded.
+3. Explicit architecture verification with `file` (rather than trusting runner
+   names or artifact filenames).
+4. SHA-256 checksums for every artifact, written to `SHA256SUMS`.
+5. Draft releases, so the final publish is a manual maintainer action.
 
-Build provenance is documented as "inputs pinned by `Cargo.lock` and
-`rust-toolchain.toml`"; this is not a claim of bit-for-bit reproducible builds.
+The workflow changes have been YAML-validated but not exercised on GitHub
+Actions from this machine. Build provenance is documented as "inputs pinned by
+`Cargo.lock` and `rust-toolchain.toml`"; this is not a claim of bit-for-bit
+reproducible builds.

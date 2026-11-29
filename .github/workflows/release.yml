@@ -12,6 +12,31 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  version-check:
+    name: Version consistency
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        name: Verify the tag matches Cargo.toml
+        shell: bash
+        run: |
+          tag="${{ github.ref_name }}"
+          case "$tag" in
+            v*) ;;
+            *) echo "tag must start with 'v': $tag"; exit 1;;
+          esac
+          version="${tag#v}"
+          manifest="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' tessera-grid-rs/Cargo.toml | head -n1 | tr -d ' ')"
+          echo "tag=$tag manifest=$manifest"
+          [ "$manifest" = "$version" ] || {
+            echo "Cargo.toml version '$manifest' != tag version '$version'"
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build ${{ matrix.asset }}
     runs-on: ${{ matrix.os }}
@@ -49,6 +74,14 @@ jobs:
       - name: Strip binary
         if: runner.os != 'Windows'
         run: strip -s "dist/${{ matrix.asset }}" || true
+      - name: Smoke test binary
+        shell: bash
+        run: |
+          "dist/${{ matrix.asset }}" --version
+          "dist/${{ matrix.asset }}" --list-modes
+      - name: Verify binary architecture
+        shell: bash
+        run: file "dist/${{ matrix.asset }}"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
@@ -57,7 +90,7 @@ jobs:
 
   release:
     name: Publish GitHub release
-    needs: build
+    needs: [version-check, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -65,8 +98,12 @@ jobs:
           pattern: tessera-*
           path: dist
           merge-multiple: true
+      - name: Generate SHA-256 checksums
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
-          name: Tessera Grid ${{ github.ref_name }}
+          name: Tessera Grid ${{ needs.version-check.outputs.version }}
           files: dist/*
           generate_release_notes: true
+          draft: true

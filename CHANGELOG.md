@@ -4,7 +4,7 @@ All notable changes to Tessera Grid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [6.5.0] — 2026-11-28
 
 ### Added
 - **Persistent pattern library** (File menu): save the current grid under a
@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   automata reference, pattern formats, experiments, scientific methodology,
   CLI reference, accessibility, architecture, troubleshooting and known
   limitations.
+- The tag-triggered release workflow now gates on version consistency, runs
+  per-platform smoke tests and architecture verification, publishes SHA-256
+  checksums, and creates draft releases for maintainer review.
 - **Versioned experiment definitions** (`--save-experiment`, `--experiment`):
   capture the automaton, rule, geometry, boundary, initialization, seed, exact
   starting state (RLE + auxiliary state) and generation count, then re-run the
