@@ -74,6 +74,8 @@ cargo build --release
 - `cargo deny check` runs in CI on dependency changes and weekly. If an advisory
   cannot be fixed yet, add it to the `ignore` list in `tessera-grid-rs/deny.toml`
   **with a comment** explaining why it does not affect us.
+- See [SECURITY.md](SECURITY.md) for how to report a vulnerability and what is
+  in scope.
 
 ---
 
