@@ -2,6 +2,7 @@ use super::*;
 
 impl eframe::App for TesseraGridApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        ctx.set_zoom_factor(self.ui_scale);
         self.apply_theme(ctx);
 
         // FPS tracking (exponential moving average)

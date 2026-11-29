@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Contemporary Classic theme**: warm ivory/stone surfaces, charcoal text,
+  restrained honey accents and a colorblind-friendly cell palette. It is the
+  default for new installations; existing users keep their saved theme.
+- **Persistent interface scaling**: the View card scales the whole interface
+  from 75% to 200% and the choice is saved across restarts.
+- **Simplified workspace**: the View menu and sidebar can hide the Statistics
+  and Export cards, leaving a focused Configure/Simulate view.
+- Widget chrome (focus rings, selection, active strokes) uses a dedicated
+  accent, and default text/control sizes were increased for readability.
+
 ### Fixed
 - `rust-toolchain.toml` now pins Rust `1.95.0` instead of `stable`, so a
   machine whose `stable` toolchain is older than the declared MSRV no longer

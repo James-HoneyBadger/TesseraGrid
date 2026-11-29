@@ -5,6 +5,29 @@ use super::*;
 /// Concrete colors for one theme.
 pub(super) fn colors(theme: Theme) -> ThemeColors {
     match theme {
+        Theme::ContemporaryClassic => ThemeColors {
+            window: rgb(250, 246, 238),
+            panel: rgb(241, 234, 222),
+            card: rgb(247, 241, 230),
+            stroke: rgb(211, 199, 178),
+            faint: rgb(235, 227, 213),
+            extreme: rgb(224, 214, 196),
+            grid: rgb(213, 202, 182),
+            ok: rgb(95, 125, 46),
+            // Colorblind-friendly states: hue and lightness both differ, so no
+            // distinction rests on red/green alone.
+            cells: [
+                rgb(247, 241, 230),
+                rgb(54, 46, 38),
+                rgb(29, 112, 184),
+                rgb(230, 159, 0),
+                rgb(86, 180, 233),
+                rgb(0, 158, 115),
+                rgb(240, 228, 66),
+                rgb(213, 94, 0),
+                rgb(150, 140, 124),
+            ],
+        },
         Theme::Dark => ThemeColors {
             window: rgb(22, 24, 30),
             panel: rgb(18, 20, 26),

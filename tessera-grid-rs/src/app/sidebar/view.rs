@@ -18,6 +18,20 @@ impl TesseraGridApp {
                             }
                         });
 
+                    ui.checkbox(&mut self.simple_mode, "Simplified workspace")
+                        .on_hover_text(
+                            "Hide the Statistics and Export cards, leaving the \
+                             Configure and Simulate essentials",
+                        );
+
+                    ui.label(format!("Interface scale: {:.0}%", self.ui_scale * 100.0))
+                        .on_hover_text(
+                            "Enlarge or shrink the whole interface; saved across restarts",
+                        );
+                    ui.add(egui::Slider::new(&mut self.ui_scale, 0.75..=2.0).show_value(false));
+
+                    ui.separator();
+
                     ui.label(format!("Speed: {} steps/s", self.speed));
                     ui.add(egui::Slider::new(&mut self.speed, 1..=200).show_value(false));
 

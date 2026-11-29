@@ -58,6 +58,13 @@ pub struct AppConfig {
     pub show_aging: bool,
     #[serde(default)]
     pub compact_mode: bool,
+    /// `true` hides the advanced analysis and export cards, leaving a
+    /// simplified Configure/Simulate workspace.
+    #[serde(default)]
+    pub simple_mode: bool,
+    /// Multiplier applied to the interface scale (0.75–2.0).
+    #[serde(default = "default_ui_scale")]
+    pub ui_scale: f32,
     #[serde(default = "default_view_mode")]
     pub view_mode: String,
     #[serde(default = "default_tool_mode")]
@@ -110,6 +117,9 @@ fn default_custom_birth() -> Vec<u8> {
 fn default_custom_survival() -> Vec<u8> {
     vec![2, 3]
 }
+fn default_ui_scale() -> f32 {
+    1.0
+}
 fn default_panel_width() -> f32 {
     220.0
 }
@@ -149,13 +159,15 @@ impl Default for AppConfig {
             boundary: "Wrap".into(),
             custom_birth: vec![3],
             custom_survival: vec![2, 3],
-            dark_mode: true,
-            theme: "Dark".to_owned(),
+            dark_mode: false,
+            theme: "Contemporary Classic".to_owned(),
             panel_width: 220.0,
             rounded_cells: false,
             paint_state: 1,
             show_aging: false,
             compact_mode: false,
+            simple_mode: false,
+            ui_scale: 1.0,
             view_mode: "Flat".into(),
             tool_mode: "Paint".into(),
             brush_size: 1,
@@ -257,6 +269,7 @@ impl AppConfig {
         self.paint_state = self.paint_state.clamp(1, 24);
         self.brush_size = self.brush_size.clamp(1, 8);
         self.iso_height = self.iso_height.clamp(0.25, 4.0);
+        self.ui_scale = self.ui_scale.clamp(0.75, 2.0);
 
         let theme = Theme::from_name(&self.theme).unwrap_or(if self.dark_mode {
             Theme::Dark
@@ -349,6 +362,21 @@ mod tests {
         assert_eq!(cfg.boundary, "Wrap");
         assert_eq!(cfg.custom_birth, vec![3]);
         assert_eq!(cfg.custom_survival, vec![2, 3]);
+        assert!(
+            cfg.theme.is_empty(),
+            "serde default is empty; resolved in sanitize"
+        );
+        assert!(!cfg.simple_mode);
+        assert_eq!(cfg.ui_scale, 1.0);
+    }
+
+    #[test]
+    fn fresh_installs_default_to_contemporary_classic() {
+        let cfg = AppConfig::default();
+        assert_eq!(cfg.theme, "Contemporary Classic");
+        assert!(!cfg.dark_mode);
+        assert_eq!(cfg.ui_scale, 1.0);
+        assert!(!cfg.simple_mode);
     }
 
     #[test]
@@ -445,6 +473,7 @@ mod tests {
             speed: 9_999,
             brush_size: 200,
             panel_width: 5.0,
+            ui_scale: 99.0,
             ..AppConfig::default()
         };
         cfg.sanitize();
@@ -453,5 +482,6 @@ mod tests {
         assert_eq!(cfg.speed, 200);
         assert_eq!(cfg.brush_size, 8);
         assert_eq!(cfg.panel_width, 160.0);
+        assert_eq!(cfg.ui_scale, 2.0);
     }
 }

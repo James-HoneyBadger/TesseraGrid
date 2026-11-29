@@ -115,6 +115,7 @@ impl TesseraGridApp {
                 ui.checkbox(&mut self.rounded_cells, "Rounded cells");
                 ui.checkbox(&mut self.show_aging, "Cell aging overlay");
                 ui.checkbox(&mut self.compact_mode, "Compact spacing");
+                ui.checkbox(&mut self.simple_mode, "Simplified workspace");
                 ui.menu_button("Theme", |ui| {
                     for &theme in Theme::all() {
                         if ui

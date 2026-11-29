@@ -21,6 +21,8 @@ impl TesseraGridApp {
             paint_state: self.paint_state,
             show_aging: self.show_aging,
             compact_mode: self.compact_mode,
+            simple_mode: self.simple_mode,
+            ui_scale: self.ui_scale,
             view_mode: match self.view_mode {
                 ViewMode::Flat => "Flat".to_owned(),
                 ViewMode::Isometric => "Isometric".to_owned(),

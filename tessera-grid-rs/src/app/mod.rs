@@ -80,6 +80,8 @@ pub struct TesseraGridApp {
     theme: Theme,
     rounded_cells: bool,
     compact_mode: bool,
+    simple_mode: bool,
+    ui_scale: f32,
 
     // ── Mode / pattern selectors ─────────────────────────────────────────────
     selected_mode: String,
@@ -218,6 +220,8 @@ impl TesseraGridApp {
             }),
             rounded_cells: cfg.rounded_cells,
             compact_mode: cfg.compact_mode,
+            simple_mode: cfg.simple_mode,
+            ui_scale: cfg.ui_scale.clamp(0.75, 2.0),
 
             selected_mode: automata::canonical_mode_name(&cfg.automaton_mode).to_owned(),
             selected_pattern: pattern,

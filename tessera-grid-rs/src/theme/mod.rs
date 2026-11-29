@@ -12,7 +12,10 @@ mod palettes;
 /// The available color themes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Theme {
+    /// Honey Badger Contemporary Classic: warm ivory/stone surfaces, charcoal
+    /// text and restrained honey accents. Default for new installations.
     #[default]
+    ContemporaryClassic,
     Dark,
     Light,
     Nord,
@@ -35,12 +38,14 @@ impl Theme {
             Self::Dracula,
             Self::HighContrast,
             Self::Paper,
+            Self::ContemporaryClassic,
         ]
     }
 
     /// Human-readable name used in menus, config files and release docs.
     pub fn name(self) -> &'static str {
         match self {
+            Self::ContemporaryClassic => "Contemporary Classic",
             Self::Dark => "Dark",
             Self::Light => "Light",
             Self::Nord => "Nord",
@@ -55,6 +60,9 @@ impl Theme {
     /// Parse a theme name (case-insensitive, a few aliases are accepted).
     pub fn from_name(name: &str) -> Option<Self> {
         match name.trim().to_ascii_lowercase().as_str() {
+            "contemporary classic" | "contemporary-classic" | "contemporary" | "classic" => {
+                Some(Self::ContemporaryClassic)
+            }
             "dark" => Some(Self::Dark),
             "light" => Some(Self::Light),
             "nord" => Some(Self::Nord),
@@ -69,7 +77,18 @@ impl Theme {
 
     /// Whether egui should start from its dark base style.
     pub fn is_dark(self) -> bool {
-        !matches!(self, Self::Light | Self::Paper)
+        !matches!(self, Self::Light | Self::Paper | Self::ContemporaryClassic)
+    }
+
+    /// Accent used for widget chrome: focus rings, selection and active
+    /// strokes. Contemporary Classic uses a restrained honey/amber instead of
+    /// the per-mode accent so the interface stays understated.
+    pub fn chrome_accent(self, mode: &str) -> Color32 {
+        if self == Self::ContemporaryClassic {
+            Color32::from_rgb(176, 116, 24)
+        } else {
+            self.accent(mode)
+        }
     }
 
     /// The next theme in cycle order (wraps around).
@@ -235,6 +254,24 @@ mod tests {
         let light = Theme::Light.accent("Wireworld");
         assert!(luminance(light) < luminance(dark));
         assert_eq!(Theme::Dark.next(), Theme::Light);
-        assert_eq!(Theme::Paper.next(), Theme::Dark);
+        assert_eq!(Theme::Paper.next(), Theme::ContemporaryClassic);
+        assert_eq!(Theme::ContemporaryClassic.next(), Theme::Dark);
+    }
+
+    #[test]
+    fn contemporary_classic_is_the_default_and_uses_a_honey_chrome_accent() {
+        assert_eq!(Theme::default(), Theme::ContemporaryClassic);
+        assert!(!Theme::ContemporaryClassic.is_dark());
+        assert_eq!(
+            Theme::from_name("Contemporary Classic"),
+            Some(Theme::ContemporaryClassic)
+        );
+        assert_eq!(
+            Theme::from_name("contemporary-classic"),
+            Some(Theme::ContemporaryClassic)
+        );
+        let chrome = Theme::ContemporaryClassic.chrome_accent("Conway's Game of Life");
+        let mode = Theme::ContemporaryClassic.accent("Conway's Game of Life");
+        assert_ne!(chrome, mode, "chrome uses honey, not the per-mode accent");
     }
 }

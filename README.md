@@ -60,8 +60,12 @@ rename, themes, timeline and pattern editor.
 - **Multi-threaded stepping** — neighbour counting and cell updates run on all
   cores via Rayon.
 - **Headless CLI** — drive the same engine from scripts and CI.
-- **8 color themes** — Dark, Light, Nord, Solarized Dark, Gruvbox, Dracula,
-  High Contrast, and Paper; switch instantly with `T`.
+- **Simplified workspace** — hide the Statistics and Export cards with one
+  toggle, leaving a focused Configure/Simulate view; re-enable them any time.
+- **Interface scaling** — enlarge or shrink the whole UI from 75% to 200%,
+  persisted across restarts, for high-DPI displays and low-vision users.
+- **9 color themes** — Contemporary Classic (default), Dark, Light, Nord,
+  Solarized Dark, Gruvbox, Dracula, High Contrast, and Paper.
 - **Cross-platform** — Linux, macOS, and Windows.
 
 ---
@@ -80,7 +84,7 @@ rename, themes, timeline and pattern editor.
 
 ![Themes](docs/screenshots/themes.png)
 
-*Nord, Solarized Dark, Gruvbox, Dracula, High Contrast and Paper.*
+*Contemporary Classic, Dark, Light, Nord, Solarized Dark, Gruvbox, Dracula, High Contrast and Paper.*
 
 ---
 
@@ -215,9 +219,10 @@ cargo run --release -- --steps 100 --stats
 ### Themes
 
 Choose a theme from **View → Theme** or the sidebar **View** section, or press
-`T` to cycle. The eight themes are Dark, Light, Nord, Solarized Dark, Gruvbox,
-Dracula, High Contrast and Paper. The choice is saved with the rest of the
-configuration.
+`T` to cycle. The nine themes are Contemporary Classic (the default for new
+installations — warm ivory surfaces, charcoal text and honey accents), Dark,
+Light, Nord, Solarized Dark, Gruvbox, Dracula, High Contrast and Paper. Your
+choice is saved, so an existing selection is never overwritten by the default.
 
 ### Custom rules
 
@@ -254,7 +259,8 @@ Choose **Custom Rules** and type B/S notation, for example:
   - Windows: `%APPDATA%\tessera-grid\`
   - Override the directory with `TESSERA_CONFIG_DIR` (`LIFEGRID_CONFIG_DIR` is
     still honoured). An existing LifeGrid config is imported automatically.
-  - The active theme, panel width, view mode, and brush size are saved here.
+  - The active theme, panel width, view mode, brush size, interface scale and
+    simplified/compact workspace choices are saved here.
 
 ### Migrating from LifeGrid
 

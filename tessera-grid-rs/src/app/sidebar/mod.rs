@@ -46,7 +46,9 @@ impl TesseraGridApp {
         self.ui_mode_info(ui, &card);
         self.ui_automaton_section(ui, &card);
         self.ui_view_section(ui, &card);
-        self.ui_statistics_section(ui, &card);
-        self.ui_export_section(ui, &card);
+        if !self.simple_mode {
+            self.ui_statistics_section(ui, &card);
+            self.ui_export_section(ui, &card);
+        }
     }
 }
