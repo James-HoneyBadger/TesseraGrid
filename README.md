@@ -521,6 +521,9 @@ cargo deny check          # advisories, licenses, banned crates
 cargo llvm-cov --all-targets --lcov --output-path lcov.info   # optional coverage
 ```
 
+Measured performance baselines, memory budgets and the GUI/CLI engine-split
+evaluation live in [docs/performance.md](docs/performance.md).
+
 Unit tests live next to the code (`src/automata/tests.rs`, `src/sim.rs`,
 `src/rle.rs`, `src/core/grid.rs`, `src/core/undo.rs`, `src/core/config.rs`,
 `src/theme/mod.rs`, `src/app/selection.rs`, `src/app/io.rs`).

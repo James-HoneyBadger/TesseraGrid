@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   still lives, oscillators, boundary conditions, Methuselahs, elementary rules,
   HighLife replicators and a Wireworld clock, each with an explanation and what
   to watch for.
+- **`docs/performance.md`**: measured benchmark baselines (Apple M5 Max,
+  rustc 1.95.0), memory budgets and the GUI/CLI engine-split evaluation.
 - **Versioned experiment definitions** (`--save-experiment`, `--experiment`):
   capture the automaton, rule, geometry, boundary, initialization, seed, exact
   starting state (RLE + auxiliary state) and generation count, then re-run the
