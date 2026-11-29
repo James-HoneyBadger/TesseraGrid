@@ -372,6 +372,65 @@ fn elementary_damage_and_metrics_use_only_the_active_row() {
 }
 
 #[test]
+fn experiment_definitions_save_and_rerun_reproducibly() {
+    let dir = temp_dir("experiment");
+    let experiment = dir.join("run.json");
+
+    let save = bin()
+        .args(["--rule", "B36/S23", "--randomize", "--seed", "42"])
+        .args(["--steps", "20", "--save-experiment"])
+        .arg(&experiment)
+        .output()
+        .unwrap();
+    assert!(
+        save.status.success(),
+        "{}",
+        String::from_utf8_lossy(&save.stderr)
+    );
+
+    let text = std::fs::read_to_string(&experiment).unwrap();
+    assert!(text.contains("\"version\": 1"), "{text}");
+    assert!(text.contains("\"automaton\": \"Custom Rules\""), "{text}");
+    assert!(text.contains("\"initial_rle\""), "{text}");
+
+    let first = bin().arg("--experiment").arg(&experiment).output().unwrap();
+    let second = bin().arg("--experiment").arg(&experiment).output().unwrap();
+    assert!(first.status.success());
+    assert!(second.status.success());
+    let first_out = String::from_utf8_lossy(&first.stdout);
+    let second_out = String::from_utf8_lossy(&second.stdout);
+    assert!(first_out.contains("population:"), "{first_out}");
+    assert_eq!(first_out, second_out, "reruns must be identical");
+
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn experiment_flags_conflict_with_run_options() {
+    for args in [
+        vec!["--experiment", "x", "--mode", "Conway's Game of Life"],
+        vec!["--experiment", "x", "--steps", "5"],
+        vec!["--experiment", "x", "--save-experiment", "y"],
+        vec!["--save-experiment", "x", "--list-modes"],
+        vec![
+            "--save-experiment",
+            "x",
+            "--replicates",
+            "2",
+            "--steps",
+            "2",
+        ],
+    ] {
+        let output = bin().args(&args).output().unwrap();
+        assert!(
+            !output.status.success(),
+            "accepted invalid options: {args:?}"
+        );
+        assert!(!output.stderr.is_empty(), "missing diagnostic for {args:?}");
+    }
+}
+
+#[test]
 fn generated_seeds_are_reported_and_csv_is_reproducible() {
     let dir = temp_dir("reproducible");
     let csv = dir.join("first.csv");

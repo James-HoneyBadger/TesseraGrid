@@ -269,6 +269,26 @@ mod tests {
     }
 
     #[test]
+    fn all_256_rules_match_an_independent_reference() {
+        // Validate the whole Wolfram-code family against a hand-written
+        // reference, not just a curated sample. Rules repeat over the full
+        // 0-255 range with each boundary mode.
+        for rule in 0..=255u8 {
+            for boundary in BoundaryMode::all().iter().copied() {
+                let mut auto = seeded(23, 3, rule);
+                auto.set_boundary(boundary);
+                let first = auto.grid.cells[..23].to_vec();
+                auto.step();
+                assert_eq!(
+                    &auto.grid.cells[23..46],
+                    reference_row(&first, rule, boundary).as_slice(),
+                    "rule {rule}, boundary {boundary:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn the_diagram_fills_then_scrolls() {
         let mut auto = seeded(11, 4, 110);
         for _ in 0..3 {

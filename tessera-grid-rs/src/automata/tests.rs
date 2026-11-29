@@ -39,6 +39,65 @@ fn conway_birth_needs_three_neighbours() {
 }
 
 #[test]
+fn conway_glider_moves_one_cell_diagonally_every_four_steps() {
+    // The canonical five-cell glider travels one cell down and to the right
+    // every four generations.
+    let mut life = ConwayLife::new(10, 10);
+    paint(
+        &mut life,
+        &[(1, 0, 1), (2, 1, 1), (0, 2, 1), (1, 2, 1), (2, 2, 1)],
+    );
+    let origin = life.get_grid().cells.clone();
+    for _ in 0..4 {
+        life.step();
+    }
+    // The translated glider has the same shape, shifted by (1, 1).
+    for (y, row) in origin.chunks(10).enumerate() {
+        for (x, _) in row.iter().enumerate() {
+            let expect = if x >= 1 && y >= 1 {
+                origin[(y - 1) * 10 + (x - 1)]
+            } else {
+                0
+            };
+            assert_eq!(
+                life.get_grid().get(y, x),
+                expect,
+                "glider cell at ({x}, {y})"
+            );
+        }
+    }
+}
+
+#[test]
+fn langtons_ant_position_and_direction_round_trip() {
+    let mut ant = LangtonsAnt::new(9, 9);
+    for _ in 0..6 {
+        ant.step();
+    }
+    let aux = ant.aux_state();
+    let cells = ant.state_cells();
+    let position = (ant.ant_x, ant.ant_y, ant.ant_dir);
+
+    ant.step();
+    let expected = (ant.ant_x, ant.ant_y, ant.ant_dir, ant.state_cells());
+
+    ant.reset();
+    ant.set_cells(&cells);
+    ant.set_aux_state(&aux);
+    assert_eq!(
+        (ant.ant_x, ant.ant_y, ant.ant_dir),
+        position,
+        "position and direction are restored"
+    );
+    ant.step();
+    assert_eq!(
+        (ant.ant_x, ant.ant_y, ant.ant_dir, ant.state_cells()),
+        expected,
+        "replay after restoration must land in the same state"
+    );
+}
+
+#[test]
 fn highlife_births_on_six_neighbours() {
     let mut life = HighLife::new(5, 5);
     paint(

@@ -159,6 +159,8 @@ straightforward. With no arguments the window opens.
 | `--divergence <N>` | Measure damage spreading from two copies of the configured initial state, for N positive steps |
 | `--sweep-elementary` | Run all 256 elementary rules and print one metrics row each |
 | `--replicates <N>` | Repeat a random run over 1–10,000 seeds and report mean and population standard deviation |
+| `--save-experiment <PATH>` | Save the resolved configuration and exact initial state as a versioned experiment definition |
+| `--experiment <PATH>` | Load an experiment definition and re-run it headlessly |
 | `--list-modes` | List modes and exit |
 
 Examples:
@@ -368,6 +370,31 @@ The GUI's damage experiment operates on independent copies, so editing or
 playing the working simulation cannot contaminate its results. Stop or close the
 Analysis window to cancel; partial observations remain available. Sweeps also
 advance in short slices and can be stopped without blocking on all 256 rules.
+
+### Reproducible experiments
+
+`--save-experiment` writes a versioned JSON definition containing the automaton,
+rule, geometry, boundary, initialization description, seed, the exact starting
+state (as RLE plus the auxiliary state, hex-encoded), the generation count and
+the software version:
+
+```bash
+tessera --rule B36/S23 --randomize --seed 42 --steps 200 \
+    --save-experiment highlife-42.json
+tessera --experiment highlife-42.json              # re-run the same configuration
+tessera --experiment highlife-42.json --analysis-csv replay.csv
+```
+
+The exact-state capture means hand-painted grids replay exactly too, not just
+named patterns. Definitions written by a newer build are rejected rather than
+silently reinterpreted.
+
+Reproducibility is defined per software version: the same definition on the
+same build uses the same engine and random-number generator, so the state
+sequence matches exactly. Across versions, results may differ if the engine or
+a rule's reference semantics change; the `app_version` field records which build
+wrote the definition. The GUI can save and load `.tessera` state files, but the
+experiment save/load/rerun workflow is currently CLI-only.
 
 ### Wireworld devices
 

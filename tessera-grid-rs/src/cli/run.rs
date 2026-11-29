@@ -18,6 +18,9 @@ pub fn run(cli: &Cli) -> Result<(), String> {
     if cli.sweep_elementary {
         return run_elementary_sweep(cli);
     }
+    if let Some(path) = &cli.experiment {
+        return run_experiment(path, cli.analysis_csv.as_deref());
+    }
 
     let elementary = cli
         .rule
@@ -111,6 +114,13 @@ pub fn run(cli: &Cli) -> Result<(), String> {
         .map(|_| DamageExperiment::new(&sim))
         .transpose()?;
 
+    if let Some(path) = &cli.save_experiment {
+        crate::experiment::Experiment::capture(&sim, initialization, seed, cli.steps())
+            .save(path)
+            .map_err(|err| format!("cannot save experiment: {err}"))?;
+        emitln!("saved experiment to {}", path.display());
+    }
+
     sim.record_frames = cli.gif.is_some();
     sim.detect_cycles = cli.analyze || cli.analysis_csv.is_some();
     let mut csv = open_metrics_csv(cli.analysis_csv.as_deref())?;
@@ -202,6 +212,44 @@ fn finish_csv(writer: Option<BufWriter<File>>) -> Result<(), String> {
             .map_err(|err| format!("CSV flush failed: {err}"))?;
     }
     Ok(())
+}
+
+fn run_experiment(path: &Path, csv: Option<&Path>) -> Result<(), String> {
+    let experiment =
+        crate::experiment::Experiment::load(path).map_err(|err| format!("experiment: {err}"))?;
+    let metadata = experiment.analysis_metadata();
+    let mut sim = experiment
+        .build_initial()
+        .map_err(|err| format!("experiment: {err}"))?;
+
+    let mut csv_writer = open_metrics_csv(csv)?;
+    if let Some(writer) = &mut csv_writer {
+        write_metrics(writer, &metadata, sim.metrics())?;
+    }
+    if csv_writer.is_some() {
+        for _ in 0..experiment.steps {
+            sim.step();
+            if let Some(writer) = &mut csv_writer {
+                write_metrics(writer, &metadata, sim.metrics())?;
+            }
+        }
+    } else {
+        sim.run_steps(experiment.steps, || false);
+    }
+    finish_csv(csv_writer)?;
+
+    emitln!("mode: {}", sim.mode());
+    emitln!("rule: {}", sim.rule_string());
+    emitln!("boundary: {}", sim.boundary().as_str());
+    emitln!("grid: {}x{}", sim.width(), sim.height());
+    emitln!("initialization: {}", experiment.initialization);
+    if let Some(seed) = experiment.seed {
+        emitln!("seed: {seed}");
+    }
+    emitln!("generation: {}", sim.generation);
+    emitln!("population: {}", sim.population());
+    emitln!("density: {:.2}%", sim.density() * 100.0);
+    print_analysis(&sim, experiment.steps)
 }
 
 fn run_replicates(cli: &Cli, mode: &str, rules: RuleSpec<'_>, count: u32) -> Result<(), String> {

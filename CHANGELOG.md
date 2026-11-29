@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Versioned experiment definitions** (`--save-experiment`, `--experiment`):
+  capture the automaton, rule, geometry, boundary, initialization, seed, exact
+  starting state (RLE + auxiliary state) and generation count, then re-run the
+  same engine for a bit-exact replay. Newer definitions are rejected.
+- Elementary automaton validation now checks all 256 Wolfram rules against an
+  independent reference implementation across every boundary mode.
+- Regression tests for the Conway glider spaceship and Langton's Ant
+  position/direction restoration.
 - **Contemporary Classic theme**: warm ivory/stone surfaces, charcoal text,
   restrained honey accents and a colorblind-friendly cell palette. It is the
   default for new installations; existing users keep their saved theme.

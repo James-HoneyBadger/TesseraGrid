@@ -108,6 +108,14 @@ pub struct Cli {
     #[arg(long, value_name = "N")]
     pub replicates: Option<u32>,
 
+    /// Load a versioned experiment definition and re-run it.
+    #[arg(long, value_name = "PATH")]
+    pub experiment: Option<PathBuf>,
+
+    /// Save the resolved configuration as a versioned experiment definition.
+    #[arg(long, value_name = "PATH")]
+    pub save_experiment: Option<PathBuf>,
+
     /// List the available automaton modes and exit.
     #[arg(long)]
     pub list_modes: bool,
@@ -230,6 +238,46 @@ impl Cli {
                 return Err("output paths must be distinct".to_owned());
             }
         }
+        if self.experiment.is_some()
+            && (self.mode.is_some()
+                || self.rule.is_some()
+                || self.pattern.is_some()
+                || self.randomize
+                || self.seed.is_some()
+                || self.width.is_some()
+                || self.height.is_some()
+                || self.boundary.is_some()
+                || self.steps.is_some()
+                || self.png.is_some()
+                || self.gif.is_some()
+                || self.rle.is_some()
+                || self.stats
+                || self.analyze
+                || self.cell_size.is_some()
+                || self.gif_fps.is_some()
+                || self.divergence.is_some()
+                || self.sweep_elementary
+                || self.replicates.is_some()
+                || self.list_modes
+                || self.save_experiment.is_some())
+        {
+            return Err(
+                "--experiment defines the whole run; it accepts only --headless and --analysis-csv"
+                    .to_owned(),
+            );
+        }
+        if self.save_experiment.is_some()
+            && (self.experiment.is_some()
+                || self.list_modes
+                || self.sweep_elementary
+                || self.divergence.is_some()
+                || self.replicates.is_some())
+        {
+            return Err(
+                "--save-experiment cannot be combined with --experiment, --list-modes, --sweep-elementary, --divergence or --replicates"
+                    .to_owned(),
+            );
+        }
         Ok(())
     }
 
@@ -260,6 +308,8 @@ impl Cli {
             || self.divergence.is_some()
             || self.sweep_elementary
             || self.replicates.is_some()
+            || self.experiment.is_some()
+            || self.save_experiment.is_some()
     }
 
     /// Generations to simulate, applying the documented default.

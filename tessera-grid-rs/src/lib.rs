@@ -11,6 +11,7 @@ pub mod app;
 pub mod automata;
 pub mod cli;
 pub mod core;
+pub mod experiment;
 pub mod export;
 pub mod patterns;
 pub mod rle;
