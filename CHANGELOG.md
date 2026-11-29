@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Guided exercises** (Help menu): seven reproducible starting points covering
+  still lives, oscillators, boundary conditions, Methuselahs, elementary rules,
+  HighLife replicators and a Wireworld clock, each with an explanation and what
+  to watch for.
 - **Versioned experiment definitions** (`--save-experiment`, `--experiment`):
   capture the automaton, rule, geometry, boundary, initialization, seed, exact
   starting state (RLE + auxiliary state) and generation count, then re-run the

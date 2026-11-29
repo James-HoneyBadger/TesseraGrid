@@ -43,6 +43,9 @@ rename, themes, timeline and pattern editor.
   budget) and fork history by playing on from an earlier frame.
 - **Pattern editor** — draw a draft pattern on a 16–48 cell canvas, rotate, flip
   or invert it, then stamp it into the grid or copy it as RLE.
+- **Guided exercises** — seven reproducible starting points (still lives,
+  oscillators, boundary comparisons, Methuselahs, elementary rules, HighLife
+  replicators and a Wireworld clock) with explanations and what to watch for.
 - **Undo / redo** — 100 snapshots (capped at 128 MB) covering every edit,
   including generation and the ant's position.
 - **Live statistics** — population chart with axes, peak/min/average, entropy,

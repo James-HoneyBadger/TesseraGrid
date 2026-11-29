@@ -146,6 +146,7 @@ pub struct TesseraGridApp {
     show_help: bool,
     show_gallery: bool,
     show_about: bool,
+    show_guides: bool,
     gallery_filter: String,
 
     // ── Tool mode & selection ─────────────────────────────────────────────────
@@ -272,6 +273,7 @@ impl TesseraGridApp {
             show_help: false,
             show_gallery: false,
             show_about: false,
+            show_guides: false,
             gallery_filter: String::new(),
             tool_mode: if cfg.tool_mode == "Select" {
                 ToolMode::Select

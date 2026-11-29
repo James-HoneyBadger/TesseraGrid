@@ -74,6 +74,7 @@ impl eframe::App for TesseraGridApp {
         self.ui_editor(&ctx);
         self.ui_analysis(&ctx);
         self.ui_about(&ctx);
+        self.ui_guides(&ctx);
 
         let colors = self.theme.colors();
         let bar_fill = colors.card;
