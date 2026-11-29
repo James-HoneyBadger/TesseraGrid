@@ -42,3 +42,75 @@ grid every frame.
 The `Automaton` trait keeps mutable grid access limited to `set_cells`,
 `edit_cells` and `paint`, so automata with auxiliary state (Langton's Ant,
 Elementary 1D) stay in sync. See `CONTRIBUTING.md` for the full checklist.
+
+## Detailed project structure
+
+```text
+TesseraGrid/              # repository name
+├── tessera-grid-rs/       # crate: tessera-grid, binary: tessera
+│   ├── Cargo.toml
+│   ├── src/
+│   │   ├── lib.rs           # library root: engine + UI, used by tests/benches
+│   │   ├── main.rs          # thin entry point: CLI dispatch + GUI launch
+│   │   ├── cli/             # headless command line
+│   │   │   ├── mod.rs       # shared setup and CLI tests
+│   │   │   ├── args.rs      # clap argument definitions
+│   │   │   └── run.rs       # headless run
+│   │   ├── app/             # egui layer (no engine logic)
+│   │   │   ├── mod.rs       # shared state, enums, constructor
+│   │   │   ├── shell.rs     # eframe::App: frame loop, layout, exit
+│   │   │   ├── actions.rs   # step, reset, randomize, undo
+│   │   │   ├── input.rs     # keyboard shortcuts
+│   │   │   ├── io.rs        # PNG/GIF/RLE/CSV/state file I/O
+│   │   │   ├── selection.rs # copy, cut, paste, clear
+│   │   │   ├── config.rs    # settings persistence
+│   │   │   ├── menu_bar.rs  # File/Edit/Run/View/Help menus
+│   │   │   ├── toolbar.rs   # quick-action toolbar
+│   │   │   ├── statusbar.rs # status text and FPS counters
+│   │   │   ├── timeline.rs  # generation scrubber bar
+│   │   │   ├── theme.rs     # applies ThemeColors to egui
+│   │   │   ├── canvas/      # flat and isometric rendering
+│   │   │   │   ├── mod.rs   # view dispatch
+│   │   │   │   ├── flat.rs  # 2-D grid, brush, selection
+│   │   │   │   ├── iso.rs   # isometric 3-D view
+│   │   │   │   ├── paint.rs # Bresenham brush strokes
+│   │   │   │   └── viewport.rs # zoom-to-fit helpers
+│   │   │   ├── sidebar/     # control cards
+│   │   │   │   ├── mod.rs   # card styling and composition
+│   │   │   │   ├── mode_info.rs
+│   │   │   │   ├── automaton.rs
+│   │   │   │   ├── view.rs
+│   │   │   │   ├── statistics.rs
+│   │   │   │   ├── export.rs
+│   │   │   │   └── selection.rs
+│   │   │   └── dialogs/     # floating dialogs
+│   │   │       ├── mod.rs
+│   │   │       ├── help.rs
+│   │   │       ├── gallery.rs
+│   │   │       ├── editor.rs   # pattern editor
+│   │   │       ├── run_n.rs
+│   │   │       ├── resize.rs
+│   │   │       └── about.rs
+│   │   ├── theme/           # color themes
+│   │   │   ├── mod.rs       # Theme enum, names, accents
+│   │   │   └── palettes.rs  # per-theme palettes
+│   │   ├── sim.rs           # headless simulation controller
+│   │   ├── rle.rs           # RLE parser/encoder
+│   │   ├── patterns.rs      # built-in Conway patterns
+│   │   ├── export.rs        # PNG and GIF rendering
+│   │   ├── automata/        # 10 automata behind one trait, Mode enum + tests
+│   │   └── core/            # grid, neighbour counting, boundary, undo, config
+│   ├── deny.toml            # cargo-deny policy (advisories, licenses)
+│   └── tests/
+│       ├── engine.rs        # in-process engine tests
+│       └── headless.rs      # end-to-end CLI tests
+├── .github/workflows/       # CI, security audit and release pipelines
+├── docs/
+│   ├── announcing-tessera-grid.md  # 6.x release post
+│   └── screenshots/         # images referenced by the docs
+├── run-simulation.sh        # build + launch helper (forwards CLI flags)
+├── rust-toolchain.toml      # pinned Rust channel/components
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── CODE_OF_CONDUCT.md
+```

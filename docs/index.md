@@ -1,12 +1,13 @@
 # Tessera Grid Documentation
 
+- [Feature reference](features.md) — full capabilities and screenshots.
 - [User guide](user-guide.md) — quick start, controls, saving, themes.
 - [Automata reference](automata-reference.md) — every supported automaton.
 - [Pattern formats](pattern-formats.md) — RLE, `.tessera`, pattern library.
 - [Experiments](experiments.md) — reproducible experiment definitions.
 - [Scientific methodology](scientific-methodology.md) — metric definitions and
   their limits.
-- [CLI reference](cli-reference.md) — headless flags and examples.
+- [CLI reference](cli.md) — headless flags and examples.
 - [Accessibility](accessibility.md) — scaling, contrast, keyboard, themes.
 - [Architecture](architecture.md) — crate layout and engine/UI separation.
 - [Performance](performance.md) — measured baselines and budgets.

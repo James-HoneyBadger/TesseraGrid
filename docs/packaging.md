@@ -16,7 +16,7 @@ maintainer authorization.
 
 ## Arch Linux
 
-Files in [`packaging/arch/`](packaging/arch/):
+Files in [`packaging/arch/`](../packaging/arch/):
 
 - `PKGBUILD` — builds `tessera` from the versioned source tag with
   `cargo build --release --locked`; installs the binary, `LICENSE`, desktop
@@ -50,7 +50,7 @@ Known open items:
 
 ## macOS
 
-Files in [`packaging/macos/`](packaging/macos): `Info.plist`, `bundle.sh` and
+Files in [`packaging/macos/`](../packaging/macos): `Info.plist`, `bundle.sh` and
 the `tessera-grid.icns` icon assemble a conventional `.app` bundle from a built
 release binary. The bundle structure and bundled-binary smoke test were
 validated on macOS; code signing and notarization are **not** performed, and no
@@ -60,7 +60,7 @@ real architecture via `lipo -info`.
 
 ## Windows
 
-[`packaging/windows/build-zip.ps1`](packaging/windows/build-zip.ps1) assembles a
+[`packaging/windows/build-zip.ps1`](../packaging/windows/build-zip.ps1) assembles a
 portable ZIP containing `tessera.exe`, `README`, `LICENSE` and the user guide.
 Not yet built; a simple installer is evaluated only if justified.
 

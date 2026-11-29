@@ -22,6 +22,13 @@ body:
       label: Alternatives considered
     validations:
       required: false
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case and compatibility
+      description: Describe an example and any effects on state files, experiments, CLI behaviour or supported platforms.
+    validations:
+      required: false
   - type: checkboxes
     id: scope
     attributes:

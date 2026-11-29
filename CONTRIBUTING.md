@@ -16,6 +16,29 @@ Thanks for your interest in contributing! This guide covers setup, workflow, and
 - macOS: Xcode Command Line Tools
 - A display server (X11 or Wayland) to run the GUI; the CLI runs headless
 
+### Quick Start
+
+```bash
+git clone https://github.com/James-HoneyBadger/TesseraGrid.git
+cd TesseraGrid
+./run-simulation.sh
+```
+
+The script builds an optimised release binary before launching. Extra arguments
+are forwarded to the binary, so the same script runs headless jobs:
+
+```bash
+./run-simulation.sh --steps 250 --png growth.png --stats
+```
+
+Or work directly in the crate:
+
+```bash
+cd tessera-grid-rs
+cargo run --release
+cargo build --release && ./target/release/tessera
+```
+
 ### Clone and Build
 
 ```bash
@@ -79,6 +102,19 @@ cargo build --release
 
 ---
 
+## Additional CI checks
+
+From `tessera-grid-rs/`:
+
+```bash
+cargo +1.95 check --all-targets
+cargo bench --no-fail-fast
+cargo build --release --locked
+cargo llvm-cov --all-targets --lcov --output-path lcov.info
+```
+
+Coverage requires cargo-llvm-cov and LLVM coverage tools; dependency auditing requires cargo-deny.
+
 ## Code Standards
 
 ### Formatting
@@ -127,12 +163,12 @@ cargo build --release
 - Add doc comments (`///`) for public items and `//!` module summaries for new modules.
 - Update `README.md`, `CHANGELOG.md`, and this file when behaviour changes.
 - Keep shortcut text in sync: `SHORTCUTS` in `src/app/dialogs/help.rs`, the
-  in-app help dialog, and the keyboard table in `README.md`. Write `{CMD}` for
+  in-app help dialog, and the keyboard table in `docs/user-guide.md`. Write `{CMD}` for
   the command modifier (rendered as Ctrl, or Cmd on macOS) and bind it with
   `Modifiers::COMMAND`, never `modifiers.ctrl`.
 - CLI flags live in `src/cli/args.rs`; `tessera --help` is generated, so keep the
-  README flag table aligned with it.
-- Screenshots live in `docs/screenshots/` and are referenced from `README.md`.
+  flag table in `docs/cli.md` aligned with it.
+- Screenshots live in `docs/screenshots/` and are referenced from `docs/features.md`.
 
 ---
 
@@ -209,7 +245,7 @@ cargo build --release
    background and 1–8 are the cell states.
 4. Run the theme tests: they check unique names, name round-tripping,
    dark/light accent contrast, and that every palette stays readable.
-5. Update the theme list in `README.md` and, if the visual set changed,
+5. Update the theme list in `docs/features.md` and, if the visual set changed,
    regenerate `docs/screenshots/themes.png`.
 
 ---
@@ -222,7 +258,7 @@ loading older files:
 1. Add fields with `#[serde(default)]` (or a default function).
 2. Normalise and clamp them in `sanitize()`.
 3. Bump `CONFIG_VERSION` and add a migration test next to the existing ones.
-4. Update the configuration section of `README.md`.
+4. Update the configuration section of `docs/user-guide.md`.
 
 ---
 
@@ -269,7 +305,7 @@ free of egui so the CLI keeps working headlessly.
 
 ## Reporting Issues
 
-Open a GitHub issue with:
+Open a [GitHub issue](https://github.com/James-HoneyBadger/TesseraGrid/issues) with:
 
 - A clear title and description
 - Steps to reproduce (for bugs)
@@ -279,10 +315,16 @@ Open a GitHub issue with:
 
 ---
 
+For general questions and ideas, use [GitHub Discussions](https://github.com/James-HoneyBadger/TesseraGrid/discussions). Report vulnerabilities privately according to [SECURITY.md](SECURITY.md).
+
 ## Pull Request Checklist
 
 - [ ] Branch is up to date with `master`
 - [ ] `cargo test --all-targets` passes
+- [ ] `cargo test --all-targets --release` passes
+- [ ] `cargo build --release --locked` passes
+- [ ] Regression tests added where appropriate
+- [ ] `cargo deny check` passes for dependency changes
 - [ ] `cargo clippy --all-targets -- -D warnings` passes
 - [ ] `cargo fmt --all --check` passes
 - [ ] Documentation is updated where necessary
@@ -293,3 +335,26 @@ Open a GitHub issue with:
 ## License
 
 By contributing you agree that your contributions will be licensed under the [MIT License](LICENSE).
+
+## Development reference
+
+```bash
+cd tessera-grid-rs
+cargo fmt --all --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all-targets
+cargo build --release --locked
+cargo deny check          # advisories, licenses, banned crates
+cargo llvm-cov --all-targets --lcov --output-path lcov.info   # optional coverage
+```
+
+Measured performance baselines, memory budgets and the GUI/CLI engine-split
+evaluation live in [docs/performance.md](docs/performance.md).
+
+Unit tests live next to the code (`src/automata/tests.rs`, `src/sim.rs`,
+`src/rle.rs`, `src/core/grid.rs`, `src/core/undo.rs`, `src/core/config.rs`,
+`src/theme/mod.rs`, `src/app/selection.rs`, `src/app/io.rs`).
+`tests/engine.rs` drives the library in process, and `tests/headless.rs` runs the
+real binary end to end.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.

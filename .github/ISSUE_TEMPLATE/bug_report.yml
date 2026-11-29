@@ -12,7 +12,7 @@ body:
     attributes:
       label: Tessera Grid version
       description: Output of `tessera --version`, or the release tag you downloaded.
-      placeholder: tessera 6.1.0
+      placeholder: Release tag or version
     validations:
       required: true
   - type: dropdown
@@ -66,6 +66,20 @@ body:
       description: Include any terminal output or panic backtraces.
     validations:
       required: true
+  - type: textarea
+    id: simulation
+    attributes:
+      label: Simulation configuration
+      description: Automaton, rule, grid dimensions, boundary mode, starting pattern, seed, generation count, and exact CLI command if applicable.
+    validations:
+      required: false
+  - type: input
+    id: rust
+    attributes:
+      label: Rust version (if built from source)
+      description: Output of rustc --version.
+    validations:
+      required: false
   - type: textarea
     id: extra
     attributes:

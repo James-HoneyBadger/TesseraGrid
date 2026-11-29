@@ -64,3 +64,19 @@ A Life-like rule with a decaying "refractory" tail (`C8` = 8 decay states).
 
 Any Life-like `B…/S…` rule, validated and applied on every keystroke; counts
 above 8 are rejected.
+
+## Wireworld devices
+
+Two patterns are verified by simulation tests:
+
+- **Clock** — a diamond ring of conductors with one electron. Exactly one head
+  and one tail circulate forever, one cell per generation, returning to the
+  starting state after `4 × radius` steps. Square corners would put a conductor
+  diagonally next to the head and spawn a second signal, which is why the ring is
+  a diamond.
+- **Junction** — one stem wire meeting two diagonal branches. A pulse on the stem
+  splits into both branches; a pulse on either branch reaches the stem. It needs
+  at least 12×7 cells; smaller grids leave the pattern empty.
+
+This junction is bidirectional. The requested diode/AND/OR library is not yet
+implemented; future circuits need verified truth tables and pulse-timing tests.
