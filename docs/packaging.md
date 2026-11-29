@@ -42,7 +42,7 @@ extra-x86_64-build
 
 Known open items:
 
-- `sha256sums` is `SKIP` until the `v6.5.1` source tag exists.
+- `sha256sums` holds the verified SHA-256 of the `v6.5.1` source archive.
 - The `depends`/`makedepends` lists are best-effort and need `namcap` review.
 - The package must not touch user data: it only installs under `/usr`, and the
   application writes configuration and pattern libraries under the user's own

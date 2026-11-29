@@ -16,9 +16,8 @@ depends=('gcc-libs' 'libx11' 'libxkbcommon' 'wayland' 'libgl')
 makedepends=('cargo')
 options=(!lto)
 source=("$pkgname-$pkgver.tar.gz::https://github.com/James-HoneyBadger/TesseraGrid/archive/refs/tags/v$pkgver.tar.gz")
-# Fill in with `makepkg -g` once the v6.5.1 tag exists and the archive is
-# stable. SKIP is not acceptable for a published AUR package.
-sha256sums=('SKIP')
+# SHA-256 of the v6.5.1 GitHub source archive (verified 2026-11-29).
+sha256sums=('8cc75fff89290be0993cd11128f91c115124d410325ad20cb48ce541b3bac67a')
 
 prepare() {
   cd "TesseraGrid-$pkgver"
