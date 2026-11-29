@@ -10,8 +10,8 @@ maintainer authorization.
 | Platform | Status |
 |---|---|
 | Arch Linux x86_64 | `packaging/arch/` files written; **not validated** (no `makepkg`/`namcap` on the development Mac) |
-| macOS (Apple Silicon) | Not yet packaged |
-| Windows x86_64 | Not yet packaged |
+| macOS (Apple Silicon) | `packaging/macos/` (`Info.plist`, `bundle.sh`) written; **not built or notarized** |
+| Windows x86_64 | `packaging/windows/build-zip.ps1` written; **not built** |
 | Release pipeline | Unchanged; hardening planned (checksums, draft releases, architecture verification) |
 
 ## Arch Linux
@@ -50,16 +50,18 @@ Known open items:
 
 ## macOS
 
-Planned (not implemented): a conventional `.app` bundle with an icon,
-`Info.plist`, the binary at `Contents/MacOS/tessera`, and version metadata.
-Priorities are native Apple Silicon; Intel is secondary. No notarization is
-claimed until it has actually been performed; Gatekeeper will require users to
-right-click → Open for an unnotarized build, which must be documented.
+Files in [`packaging/macos/`](packaging/macos): `Info.plist` and `bundle.sh`
+assemble a conventional `.app` bundle from a built release binary. Not yet
+built or notarized; no notarization is claimed. An unnotarized build requires
+right-click → Open on first launch and must be documented to users. The script
+prints the binary's real architecture via `lipo -info`. An `.icns` icon must
+be generated before distribution.
 
 ## Windows
 
-Planned (not implemented): a portable ZIP with `tessera.exe`, `README` and
-`LICENSE`. An installer is evaluated only if justified.
+[`packaging/windows/build-zip.ps1`](packaging/windows/build-zip.ps1) assembles a
+portable ZIP containing `tessera.exe`, `README`, `LICENSE` and the user guide.
+Not yet built; a simple installer is evaluated only if justified.
 
 ## GitHub release pipeline
 
