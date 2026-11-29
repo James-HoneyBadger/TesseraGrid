@@ -16,6 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   to watch for.
 - **`docs/performance.md`**: measured benchmark baselines (Apple M5 Max,
   rustc 1.95.0), memory budgets and the GUI/CLI engine-split evaluation.
+- **`docs/educational-guide.md`**: a self-contained introduction to cellular
+  automata with reproducible CLI exercises.
+- **`docs/packaging.md`** and **`packaging/arch/`**: prepared Arch Linux
+  packaging inputs (PKGBUILD, .SRCINFO, desktop entry, AppStream metadata and
+  icon) with an explicit list of validation steps still required.
 - **Versioned experiment definitions** (`--save-experiment`, `--experiment`):
   capture the automaton, rule, geometry, boundary, initialization, seed, exact
   starting state (RLE + auxiliary state) and generation count, then re-run the
