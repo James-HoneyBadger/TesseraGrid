@@ -6,6 +6,7 @@
 *.png
 *.gif
 *.tessera
+lcov.info
 # Legacy LifeGrid state files remain loadable
 *.lifegrid
 !docs/**/*.png
