@@ -173,17 +173,28 @@ impl TesseraGridApp {
                     }
                 });
                 let rule = pattern.rule.as_deref().unwrap_or("none");
+                let mut notes = Vec::new();
                 if pattern.truncated {
-                    self.set_status(format!(
-                        "RLE imported: {}×{}, rule {rule} (truncated at {} cells)",
-                        pattern.width,
-                        pattern.height,
-                        rle::MAX_CELLS
-                    ));
-                } else {
+                    notes.push(format!("truncated at {} cells", rle::MAX_CELLS));
+                }
+                if let Some(first) = pattern.warnings.first() {
+                    if pattern.warnings.len() > 1 {
+                        notes.push(format!("{first} (+{} more)", pattern.warnings.len() - 1));
+                    } else {
+                        notes.push(first.clone());
+                    }
+                }
+                if notes.is_empty() {
                     self.set_status(format!(
                         "RLE imported: {}×{}, rule {rule}",
                         pattern.width, pattern.height
+                    ));
+                } else {
+                    self.set_status(format!(
+                        "RLE imported: {}×{}, rule {rule} ({})",
+                        pattern.width,
+                        pattern.height,
+                        notes.join("; ")
                     ));
                 }
             }

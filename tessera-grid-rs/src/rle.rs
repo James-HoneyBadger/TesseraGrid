@@ -29,6 +29,11 @@ pub struct RlePattern {
     /// `true` when the document asked for more cells than [`MAX_CELLS`] and was
     /// truncated, so callers can warn instead of silently dropping content.
     pub truncated: bool,
+    /// Advisory diagnostics for content that was ignored or looked malformed.
+    ///
+    /// The parser stays permissive so existing imports keep working, but
+    /// callers can surface these instead of silently accepting anything.
+    pub warnings: Vec<String>,
 }
 
 impl RlePattern {
@@ -44,6 +49,12 @@ pub fn parse(source: &str) -> RlePattern {
     let mut height = None;
     let mut rule = None;
     let mut body = String::new();
+    let mut warnings = Vec::new();
+    let mut warn = |message: String| {
+        if warnings.len() < 8 {
+            warnings.push(message);
+        }
+    };
 
     for line in source.lines() {
         let line = line.trim();
@@ -53,14 +64,22 @@ pub fn parse(source: &str) -> RlePattern {
         if (line.starts_with('x') || line.starts_with('X')) && line.contains('=') {
             for field in line.split(',') {
                 let Some((key, value)) = field.split_once('=') else {
+                    warn(format!("ignoring malformed header field '{field}'"));
                     continue;
                 };
                 let value = value.trim();
                 match key.trim().to_ascii_lowercase().as_str() {
-                    "x" => width = value.parse().ok(),
-                    "y" => height = value.parse().ok(),
+                    "x" => match value.parse() {
+                        Ok(parsed) => width = Some(parsed),
+                        Err(_) => warn(format!("ignoring unparseable x header '{value}'")),
+                    },
+                    "y" => match value.parse() {
+                        Ok(parsed) => height = Some(parsed),
+                        Err(_) => warn(format!("ignoring unparseable y header '{value}'")),
+                    },
                     "rule" if !value.is_empty() => rule = Some(value.to_owned()),
-                    _ => {}
+                    "rule" => warn("ignoring empty rule header".to_owned()),
+                    other => warn(format!("ignoring unknown header field '{other}'")),
                 }
             }
             continue;
@@ -74,6 +93,7 @@ pub fn parse(source: &str) -> RlePattern {
     let mut count = 0u32;
     let mut has_count = false;
     let mut truncated = false;
+    let mut ignored_tokens = 0usize;
 
     'document: for ch in body.chars() {
         match ch {
@@ -118,14 +138,35 @@ pub fn parse(source: &str) -> RlePattern {
             }
             '!' => break,
             _ => {
+                ignored_tokens += 1;
                 count = 0;
                 has_count = false;
             }
         }
     }
+    if ignored_tokens > 0 {
+        warn(format!(
+            "ignored {ignored_tokens} unknown character{} in the pattern body",
+            if ignored_tokens == 1 { "" } else { "s" }
+        ));
+    }
 
     let computed_w = cells.iter().map(|&(x, _, _)| x + 1).max().unwrap_or(0) as usize;
     let computed_h = cells.iter().map(|&(_, y, _)| y + 1).max().unwrap_or(0) as usize;
+    if let Some(declared) = width {
+        if declared < computed_w {
+            warn(format!(
+                "declared width {declared} is smaller than the {computed_w} columns the body uses"
+            ));
+        }
+    }
+    if let Some(declared) = height {
+        if declared < computed_h {
+            warn(format!(
+                "declared height {declared} is smaller than the {computed_h} rows the body uses"
+            ));
+        }
+    }
 
     RlePattern {
         cells,
@@ -133,6 +174,7 @@ pub fn parse(source: &str) -> RlePattern {
         height: height.unwrap_or(computed_h),
         rule,
         truncated,
+        warnings,
     }
 }
 
@@ -322,5 +364,51 @@ mod tests {
         let pattern = parse("x = 3, y = 3, rule = B3/S23\nbo$2bo$3o!");
         assert!(!pattern.truncated);
         assert_eq!(pattern.cells.len(), 5);
+        assert!(pattern.warnings.is_empty(), "{:?}", pattern.warnings);
+    }
+
+    #[test]
+    fn unknown_body_characters_are_reported_but_do_not_break_import() {
+        let pattern = parse("x = 3, y = 3\nboZ$2bo$3o!");
+        assert_eq!(pattern.cells.len(), 5, "valid cells still parse");
+        assert_eq!(pattern.warnings.len(), 1);
+        assert!(
+            pattern.warnings[0].contains("unknown character"),
+            "{:?}",
+            pattern.warnings
+        );
+    }
+
+    #[test]
+    fn malformed_header_fields_are_reported() {
+        let pattern = parse("x = nope, y = 3, frobnicate = 2\nbo$2bo$3o!");
+        assert_eq!(pattern.width, 3, "x falls back to the computed width");
+        assert!(
+            pattern.warnings.iter().any(|w| w.contains("unparseable x")),
+            "{:?}",
+            pattern.warnings
+        );
+        assert!(
+            pattern
+                .warnings
+                .iter()
+                .any(|w| w.contains("unknown header field 'frobnicate'")),
+            "{:?}",
+            pattern.warnings
+        );
+    }
+
+    #[test]
+    fn declared_dimensions_smaller_than_the_body_are_reported() {
+        let pattern = parse("x = 1, y = 3\n3o$2bo$3o!");
+        assert!(
+            pattern
+                .warnings
+                .iter()
+                .any(|w| w.contains("declared width 1")),
+            "{:?}",
+            pattern.warnings
+        );
+        assert_eq!(pattern.cells.len(), 7);
     }
 }

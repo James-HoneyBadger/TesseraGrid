@@ -14,20 +14,32 @@ pub const CONFIG_VERSION: u32 = 2;
 
 /// Persistent application configuration (serialised to JSON).
 ///
-/// Every field has a serde default so that older config files keep loading.
+/// Every field has an individual serde default so that older config files keep
+/// loading even when a field is missing, instead of the whole file being
+/// discarded as unparseable.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default = "default_config_version")]
     pub config_version: u32,
+    #[serde(default = "default_grid_width")]
     pub grid_width: usize,
+    #[serde(default = "default_grid_height")]
     pub grid_height: usize,
+    #[serde(default = "default_cell_size")]
     pub cell_size: f32,
+    #[serde(default = "default_speed")]
     pub speed: u32,
+    #[serde(default = "default_show_grid")]
     pub show_grid: bool,
+    #[serde(default = "default_automaton_mode")]
     pub automaton_mode: String,
+    #[serde(default = "default_pattern")]
     pub pattern: String,
+    #[serde(default = "default_boundary")]
     pub boundary: String,
+    #[serde(default = "default_custom_birth")]
     pub custom_birth: Vec<u8>,
+    #[serde(default = "default_custom_survival")]
     pub custom_survival: Vec<u8>,
     /// Legacy boolean theme flag, kept so older builds and configs interoperate.
     #[serde(default = "default_true")]
@@ -67,6 +79,36 @@ fn default_config_version() -> u32 {
 }
 fn default_true() -> bool {
     true
+}
+fn default_grid_width() -> usize {
+    100
+}
+fn default_grid_height() -> usize {
+    100
+}
+fn default_cell_size() -> f32 {
+    8.0
+}
+fn default_speed() -> u32 {
+    10
+}
+fn default_show_grid() -> bool {
+    true
+}
+fn default_automaton_mode() -> String {
+    "Conway's Game of Life".to_owned()
+}
+fn default_pattern() -> String {
+    "Glider".to_owned()
+}
+fn default_boundary() -> String {
+    "Wrap".to_owned()
+}
+fn default_custom_birth() -> Vec<u8> {
+    vec![3]
+}
+fn default_custom_survival() -> Vec<u8> {
+    vec![2, 3]
 }
 fn default_panel_width() -> f32 {
     220.0
@@ -142,7 +184,7 @@ impl AppConfig {
     pub fn try_load() -> (Self, Option<String>) {
         let path = Self::config_path();
         if let Ok(data) = std::fs::read_to_string(&path) {
-            return match serde_json::from_str::<Self>(&data) {
+            return match Self::parse(&data) {
                 Ok(mut cfg) => {
                     cfg.sanitize();
                     (cfg, None)
@@ -158,7 +200,7 @@ impl AppConfig {
                     (
                         Self::default(),
                         Some(format!(
-                            "Config at {} is invalid ({err}); using defaults{note}",
+                            "Config at {} is unusable ({err}); using defaults{note}",
                             path.display()
                         )),
                     )
@@ -169,7 +211,7 @@ impl AppConfig {
         let legacy = Self::legacy_config_path();
         if legacy != path {
             if let Ok(data) = std::fs::read_to_string(&legacy) {
-                if let Ok(mut cfg) = serde_json::from_str::<Self>(&data) {
+                if let Ok(mut cfg) = Self::parse(&data) {
                     cfg.sanitize();
                     let _ = cfg.save();
                     return (
@@ -181,6 +223,28 @@ impl AppConfig {
         }
 
         (Self::default(), None)
+    }
+
+    /// Deserialize a config document and reject one written by a newer build.
+    ///
+    /// A future version may add fields or change meanings; silently loading it
+    /// and clamping `config_version` down would reinterpret those fields, so it
+    /// is refused the same way a newer `.tessera` file is refused.
+    pub fn parse(data: &str) -> Result<Self, String> {
+        let cfg: Self = serde_json::from_str(data).map_err(|err| err.to_string())?;
+        cfg.check_future_version()?;
+        Ok(cfg)
+    }
+
+    /// Error when the document was written by a build newer than this one.
+    pub fn check_future_version(&self) -> Result<(), String> {
+        if self.config_version > CONFIG_VERSION {
+            return Err(format!(
+                "config version {} is newer than this build understands ({CONFIG_VERSION})",
+                self.config_version
+            ));
+        }
+        Ok(())
     }
 
     /// Clamp values into the ranges the UI supports.
@@ -269,6 +333,47 @@ mod tests {
         assert_eq!(cfg.view_mode, "Flat");
         assert!(cfg.dark_mode);
         assert!(cfg.theme.is_empty(), "old configs omit the theme");
+    }
+
+    #[test]
+    fn an_empty_config_uses_every_default() {
+        let cfg: AppConfig = serde_json::from_str("{}").expect("deserialize");
+        assert_eq!(cfg.config_version, CONFIG_VERSION);
+        assert_eq!(cfg.grid_width, 100);
+        assert_eq!(cfg.grid_height, 100);
+        assert_eq!(cfg.cell_size, 8.0);
+        assert_eq!(cfg.speed, 10);
+        assert!(cfg.show_grid);
+        assert_eq!(cfg.automaton_mode, "Conway's Game of Life");
+        assert_eq!(cfg.pattern, "Glider");
+        assert_eq!(cfg.boundary, "Wrap");
+        assert_eq!(cfg.custom_birth, vec![3]);
+        assert_eq!(cfg.custom_survival, vec![2, 3]);
+    }
+
+    #[test]
+    fn a_partial_config_keeps_the_fields_it_has() {
+        let cfg: AppConfig =
+            serde_json::from_str(r#"{"grid_width":7,"speed":3,"custom_survival":[2]}"#)
+                .expect("deserialize");
+        assert_eq!(cfg.grid_width, 7);
+        assert_eq!(cfg.speed, 3);
+        assert_eq!(cfg.custom_survival, vec![2]);
+        assert_eq!(cfg.grid_height, 100, "missing fields fall back");
+        assert_eq!(cfg.custom_birth, vec![3], "missing fields fall back");
+    }
+
+    #[test]
+    fn a_future_config_version_is_rejected() {
+        let err = AppConfig::parse(r#"{"config_version":999}"#).expect_err("must refuse");
+        assert!(err.contains("newer"), "{err}");
+    }
+
+    #[test]
+    fn a_current_or_older_config_version_is_accepted() {
+        assert!(AppConfig::parse("{}").is_ok());
+        assert!(AppConfig::parse(r#"{"config_version":2}"#).is_ok());
+        assert!(AppConfig::parse(r#"{"config_version":1}"#).is_ok());
     }
 
     #[test]

@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `rust-toolchain.toml` now pins Rust `1.95.0` instead of `stable`, so a
+  machine whose `stable` toolchain is older than the declared MSRV no longer
+  fails to build. CI selects its toolchain explicitly and is unaffected.
+- Application config loading now has an individual serde default for every
+  field. A partial or older `config.json` keeps its valid settings and falls
+  back to defaults for missing fields, instead of the whole file being treated
+  as invalid and replaced with defaults.
+- Config files written by a newer build are rejected with a warning (and a
+  `.bak` copy kept) instead of being silently downgraded.
+- RLE import reports the unknown characters, malformed header fields and
+  out-of-range declared dimensions it ignores, while still importing the valid
+  cells it can read.
+- PNG and GIF exports are written to a temporary sibling and renamed into place,
+  so a failed or interrupted export no longer leaves a truncated file at the
+  destination.
+
 ## [6.3.0] — 2026-11-02
 
 ### Added

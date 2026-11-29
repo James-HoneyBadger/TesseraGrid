@@ -1,4 +1,8 @@
 # Tessera Grid requires Rust 1.95 or newer (egui 0.37).
+# Pin the exact MSRV so `cargo` always selects a toolchain that satisfies
+# `rust-version` in Cargo.toml, even when a machine's `stable` is older.
+# CI selects the toolchain explicitly (see .github/workflows/ci.yml), so this
+# file only affects local development.
 [toolchain]
-channel = "stable"
+channel = "1.95.0"
 components = ["rustfmt", "clippy"]
