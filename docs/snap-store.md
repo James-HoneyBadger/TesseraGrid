@@ -121,6 +121,29 @@ snap connections tessera-grid         # inspect connected interfaces
 sudo snap remove tessera-grid
 ```
 
+## Runtime environment qualification
+
+Initial CI artifact (run 46420087987, commit 1ff037f) installed successfully
+under strict confinement on an emulated AMD64 Ubuntu 26.04.1 desktop in UTM.
+Its keyboard configuration data was packaged but not found by libxkbcommon;
+a relative Wayland socket name also failed to locate the compositor. The
+launcher now sets the packaged XKB configuration root and resolves relative
+Wayland socket names outside the per-snap runtime directory. Explicit absolute
+socket names and X11 sessions are preserved.
+
+The initial artifact launched with both overrides. Mesa emitted EGL/Zink
+warnings on this virtual GPU; adding `LIBGL_ALWAYS_SOFTWARE=1` produced a
+working launch without terminal warnings, as reported by the maintainer.
+Software rendering remains an opt-in diagnostic, not the default:
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 snap run tessera-grid
+```
+
+The rebuilt artifact must be tested without manual XKB/Wayland overrides
+before store submission. Native hardware acceleration is not qualified by
+this emulated VM result.
+
 ## Qualification checklist
 
 These checks must be performed on real Ubuntu x86_64 hardware (or a VM with a

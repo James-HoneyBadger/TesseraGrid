@@ -39,7 +39,7 @@ platforms:
 
 apps:
   tessera-grid:
-    command: bin/tessera
+    command: bin/tessera-launch
     # GPU extension adds the gpu-2404 content plug (default provider
     # mesa-2404), the command-chain wrapper and the XErrorDB layout. Display,
     # portal and file-access plugs are declared explicitly.
@@ -53,6 +53,12 @@ apps:
       - home
 
 parts:
+  desktop-launcher:
+    plugin: dump
+    source: snap/local
+    organize:
+      tessera-launch: bin/tessera-launch
+
   # Derive the snap version from Cargo.toml so it cannot drift from the crate,
   # and reuse the existing AppStream metadata for the store title and licence.
   version:
