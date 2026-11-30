@@ -10,6 +10,7 @@ maintainer authorization.
 | Platform | Status |
 |---|---|
 | Arch Linux x86_64 | `packaging/arch/` files written; **not validated** (no `makepkg`/`namcap` on the development Mac) |
+| Snap (Ubuntu, strict) | `snap/snapcraft.yaml` written; schema-validated against Snapcraft 9.2.2; a `.snap` built and inspected in an Ubuntu 24.04 container (`snapcraft pack --destructive-mode`); **authoritative** GitHub Actions build pending (see [`docs/snap-store.md`](snap-store.md)) |
 | macOS (Apple Silicon) | `packaging/macos/` (icon, `Info.plist`, `bundle.sh`) written; **bundle assembly + smoke test validated locally**; signing/notarization not performed |
 | Windows x86_64 | `packaging/windows/build-zip.ps1` written; **not built** |
 | Release pipeline | Hardened: version check, smoke tests, architecture verification, SHA-256 checksums, draft releases |
@@ -47,6 +48,15 @@ Known open items:
 - The package must not touch user data: it only installs under `/usr`, and the
   application writes configuration and pattern libraries under the user's own
   config directory (`$XDG_CONFIG_HOME/tessera-grid/`).
+
+## Snap (Ubuntu)
+
+The Snap packaging lives in [`snap/`](../snap/) (manifest, desktop entry and
+icon) and is driven by [`.github/workflows/snap-build.yml`](../.github/workflows/snap-build.yml).
+It builds a strictly confined `core24` snap on an Ubuntu 24.04 AMD64 runner,
+uploads the `.snap` and its SHA-256 checksum as artifacts, and leaves
+publication to the maintainer. Build, install, interface and publication
+details are in [`docs/snap-store.md`](snap-store.md).
 
 ## macOS
 

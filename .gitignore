@@ -11,6 +11,16 @@ lcov.info
 *.lifegrid
 !docs/**/*.png
 !docs/**/*.gif
+!snap/gui/*.png
+
+# Snap build artifacts (produced by a local `snapcraft pack`)
+*.snap
+/snap/parts/
+/snap/stage/
+/snap/prime/
+/parts/
+/stage/
+/prime/
 
 # Editor / OS
 .vscode/
