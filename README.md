@@ -18,6 +18,22 @@ Tessera Grid combines native Rust performance and parallel simulation with an in
 
 ## Quick Start
 
+### Install from the Ubuntu App Center (Linux AMD64)
+
+[![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-black.svg)](https://snapcraft.io/tessera-grid)
+
+```bash
+sudo snap install tessera-grid
+tessera-grid
+```
+
+Version 6.5.1 is available on the stable channel. The strictly confined Snap
+runs offline without telemetry or mandatory accounts, and supports both the
+desktop interface and headless CLI. See the [Snap installation and packaging
+guide](docs/snap-store.md) for details.
+
+### Build from source
+
 Requires Rust 1.95 or newer and platform build dependencies; see the [user guide](docs/user-guide.md#detailed-prerequisites).
 
 ```bash
@@ -50,6 +66,14 @@ cargo build --release && ./target/release/tessera
 - **Accessible native interface** — nine color themes, adjustable interface scaling, simplified workspace, and support for Linux, macOS, and Windows.
 
 See the [complete feature reference](docs/features.md) for detailed capabilities, behavior, and resource limits.
+
+## Available in the Ubuntu App Center
+
+<p align="center"><img src="docs/screenshots/ubuntu-app-center.png" alt="Tessera Grid 6.5.1 installed in the Ubuntu App Center, displaying its sandboxed permissions and MIT license" width="900"></p>
+
+*Actual Ubuntu App Center screenshot, November 30, 2026 — Tessera Grid 6.5.1,
+published to the stable Snap channel. Strictly confined, MIT-licensed and
+offline-capable.*
 
 ## Headless CLI
 

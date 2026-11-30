@@ -9,6 +9,25 @@ the manual publication path. It complements the platform table in
 > Publication is exclusively the maintainer's decision. Nothing in this
 > repository publishes to the Snap Store or creates GitHub releases.
 
+## Published release
+
+Version 6.5.1, AMD64 revision 1, was uploaded to edge and promoted to stable
+on November 30, 2026. Install from the [Snap Store](https://snapcraft.io/tessera-grid):
+
+```bash
+sudo snap install tessera-grid
+```
+
+The authoritative build was [CI run 46480050809](https://github.com/James-HoneyBadger/TesseraGrid/actions/runs/46480050809)
+(commit `c6f4901`). SHA-256:
+`0734afe51de0827ecf9c04a32f07a434276908a21d706ecc1e7c0e525435dbdb`.
+The maintainer verified normal Wayland/keyboard startup, software rendering,
+the eleven-mode CLI listing, and installation of the store-managed edge revision
+before promotion. Mesa EGL/Zink warnings were observed in the UTM guest;
+native GPU acceleration and physical X11 testing remain unqualified.
+The [App Center screenshot](screenshots/ubuntu-app-center.png) records the
+published application.
+
 ## What the snap contains
 
 - The `tessera-grid` desktop application (the GUI) and the `tessera`

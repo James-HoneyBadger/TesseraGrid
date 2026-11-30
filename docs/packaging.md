@@ -1,16 +1,14 @@
 # Packaging and Distribution
 
-This directory tree holds packaging inputs for Linux, macOS and Windows. The
-files are **prepared but not yet validated or published**; nothing is submitted
-to the AUR, Homebrew, the Microsoft Store or any package registry without
-maintainer authorization.
+This directory tree holds packaging inputs for Linux, macOS and Windows. The status of each distribution path is recorded below. Package registry
+publication requires maintainer authorization.
 
 ## Current status
 
 | Platform | Status |
 |---|---|
 | Arch Linux x86_64 | `packaging/arch/` files written; **not validated** (no `makepkg`/`namcap` on the development Mac) |
-| Snap (Ubuntu, strict) | `snap/snapcraft.yaml` written; schema-validated against Snapcraft 9.2.2; a `.snap` built and inspected in an Ubuntu 24.04 container (`snapcraft pack --destructive-mode`); **authoritative** GitHub Actions build pending (see [`docs/snap-store.md`](snap-store.md)) |
+| Snap (Ubuntu, strict) | **Published to stable**, version 6.5.1, AMD64, revision 1 on November 30, 2026; store installation tested on Ubuntu x86_64 in UTM. [Snap Store](https://snapcraft.io/tessera-grid) · [Qualification](snap-store.md) |
 | macOS (Apple Silicon) | `packaging/macos/` (icon, `Info.plist`, `bundle.sh`) written; **bundle assembly + smoke test validated locally**; signing/notarization not performed |
 | Windows x86_64 | `packaging/windows/build-zip.ps1` written; **not built** |
 | Release pipeline | Hardened: version check, smoke tests, architecture verification, SHA-256 checksums, draft releases |
