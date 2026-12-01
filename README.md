@@ -10,19 +10,15 @@
 
 > A fast, native cellular-automaton simulator built with **Rust** and **egui**.
 
+## Try Tessera Grid — interactive browser demo
+
+[![Launch interactive browser demo](https://img.shields.io/badge/Launch-Interactive%20Browser%20Demo-367c59?style=for-the-badge&logo=webassembly&logoColor=white)](https://james-honeybadger.github.io/TesseraGrid/)
+
+**No download, installation or account required.** Explore Conway's Game of Life, Langton's Ant, Wireworld, built-in patterns and playback controls directly in your browser using the native Rust engine compiled to WebAssembly.
+
+This is a **limited preview**, not the full desktop application. For all automata, editing, analysis, export and saved experiments, use the native application. [Browser preview source and documentation](https://github.com/James-HoneyBadger/TesseraGrid/tree/feature/browser-edition).
+
 ![Tessera Grid screenshot](docs/screenshot.png)
-
-## Try Tessera Grid in your browser
-
-[**Launch the limited browser preview**](https://james-honeybadger.github.io/TesseraGrid/)
-
-No installation or account required. The preview runs the native Rust engine
-through WebAssembly, with Conway's Game of Life, Langton's Ant, Wireworld,
-built-in patterns and playback controls on bounded grids.
-
-**This is a limited demonstration, not the full desktop application.**
-For all automata, editing, analysis, export and saved experiments, use the
-native application. [Browser preview source and documentation](https://github.com/James-HoneyBadger/TesseraGrid/tree/feature/browser-edition).
 
 ## Why Tessera Grid?
 
