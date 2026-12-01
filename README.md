@@ -1,13 +1,13 @@
 # TesseraGrid Pico
 
-A planned native cellular automata application for PicoCalc running Mellivora OS,
+A planned native cellular automata application for PicoCalc running Pico/OS,
 inspired by [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid).
 
 **Status: planning and engineering setup. No working firmware or hardware
 qualification is claimed.**
 
 The first independently maintained Honey Badger application project targeting
-Mellivora OS PicoCalc. Targets: Raspberry Pi Pico (RP2040), Pico 2 (RP2350),
+Pico/OS. Targets: Raspberry Pi Pico (RP2040), Pico 2 (RP2350),
 and Pico 2 W (RP2350). Bounded memory, offline operation and responsive
 controls are design requirements. Wi-Fi is not required.
 
@@ -21,7 +21,7 @@ integration decision is still open.
 
 ## Related projects
 
-- [Mellivora OS PicoCalc](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc)
+- [Pico/OS](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc)
 - [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid)
 - [Honey Badger Universe](https://github.com/James-HoneyBadger)
 
