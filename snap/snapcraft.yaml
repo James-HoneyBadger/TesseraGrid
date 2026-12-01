@@ -1,8 +1,8 @@
 # Tessera Grid — strictly confined Snap package.
 #
 # Distribution decisions and the manual build/qualification workflow are
-# documented in docs/snap-store.md. Publication to the Snap Store remains the
-# maintainer's decision; this file never uploads or publishes anything.
+# documented in docs/snap-store.md. Release automation uploads to candidate;
+# stable promotion remains the maintainer's decision.
 
 name: tessera-grid
 base: core24

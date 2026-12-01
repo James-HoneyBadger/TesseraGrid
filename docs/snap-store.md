@@ -6,8 +6,9 @@ the packaging, how to build it, how to install and verify a local build, and
 the manual publication path. It complements the platform table in
 [`docs/packaging.md`](packaging.md).
 
-> Publication is exclusively the maintainer's decision. Nothing in this
-> repository publishes to the Snap Store or creates GitHub releases.
+> Publishing an official non-prerelease GitHub release triggers a Snap build
+> and candidate-channel upload once the scoped store credential is configured.
+> Stable promotion remains an explicit maintainer decision.
 
 ## Published release
 
@@ -95,7 +96,7 @@ rules differ; such devices are not a target for this desktop application.
 ## Build on GitHub Actions
 
 The workflow [`.github/workflows/snap-build.yml`](../.github/workflows/snap-build.yml)
-builds the snap on demand. To start it:
+builds the snap on demand or when a GitHub release is published. To start a manual artifact-only build:
 
 1. Open the repository on GitHub.
 2. Go to **Actions → Snap build**.
@@ -114,8 +115,7 @@ The workflow:
   - `tessera-grid-snap-amd64-SHA256SUMS` — its SHA-256 checksum,
 - fails if either artifact is missing.
 
-It does **not** upload to the Snap Store and does not create or update a
-GitHub release, so no publisher credentials or secrets are required.
+Manual runs only produce artifacts and require no credentials. Published stable GitHub releases additionally verify the tag against Cargo.toml and upload the checksummed artifact to candidate in a separate job.
 
 ### Download and verify the artifact
 
@@ -183,7 +183,18 @@ results claimed here:
 
 ## Publication guide
 
-Publication is a manual maintainer action and is deliberately not automated.
+Candidate publication is automated after one-time credential setup. Stable promotion remains manual.
+
+On an authenticated Snapcraft machine, create a limited credential:
+
+```bash
+umask 077
+snapcraft export-login --snaps=tessera-grid --channels=candidate --acls=package_access,package_push,package_update,package_release snap-login.txt
+gh secret set SNAPCRAFT_STORE_CREDENTIALS --repo James-HoneyBadger/TesseraGrid < snap-login.txt
+rm snap-login.txt
+```
+
+Never commit or share this credential. Renew it before expiration. After candidate testing, promote the exact verified revision using the store dashboard or `snapcraft release tessera-grid REVISION stable`. The manual fallback follows.
 
 1. **Register the name** (if not already held): log in to
    <https://snapcraft.io> and register `tessera-grid`. Do not assume name

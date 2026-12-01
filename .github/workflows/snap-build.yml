@@ -2,6 +2,8 @@ name: Snap build
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -17,6 +19,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Verify release version
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' tessera-grid-rs/Cargo.toml | head -n1)"
+          test -n "$version"
+          test "$RELEASE_TAG" = "v$version"
 
       # Canonical Snapcraft build action (installs LXD + Snapcraft, then runs
       # `snapcraft` in an LXD container). See https://github.com/canonical/action-build.
@@ -56,3 +68,38 @@ jobs:
           path: ${{ steps.checksum.outputs.checksum_file }}
           if-no-files-found: error
           retention-days: 14
+
+  publish-candidate:
+    name: Publish candidate
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download snap
+        uses: actions/download-artifact@v4
+        with:
+          name: tessera-grid-snap-amd64
+          path: dist
+      - name: Download checksum
+        uses: actions/download-artifact@v4
+        with:
+          name: tessera-grid-snap-amd64-SHA256SUMS
+          path: dist
+      - name: Verify artifact
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS
+      - name: Install Snapcraft
+        run: sudo snap install snapcraft --classic
+      - name: Upload to candidate only
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        shell: bash
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::error::Configure the candidate-scoped SNAPCRAFT_STORE_CREDENTIALS repository secret."
+            exit 1
+          fi
+          shopt -s nullglob
+          files=(dist/*.snap)
+          test "${#files[@]}" -eq 1
+          snapcraft upload "${files[0]}" --release=candidate
