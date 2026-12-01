@@ -12,7 +12,7 @@
 
 ## Tessera Grid in action
 
-![Animated recording of the Tessera Grid browser preview running a Random Soup simulation](docs/screenshots/browser-demo.gif)
+<p align="center"><img src="docs/screenshots/random-soup-demo.gif" alt="Animated recording of the Tessera Grid browser preview running a Random Soup simulation" width="640"></p>
 
 *Automatically looping demonstration captured from the real WebAssembly engine — Random Soup, Conway’s Game of Life.*
 
