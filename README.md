@@ -21,7 +21,7 @@ integration decision is still open.
 
 ## Related projects
 
-- [Pico/OS](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc)
+- [Pico/OS](https://github.com/James-HoneyBadger/PicoOS)
 - [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid)
 - [Honey Badger Universe](https://github.com/James-HoneyBadger)
 
