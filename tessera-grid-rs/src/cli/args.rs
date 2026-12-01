@@ -79,6 +79,13 @@ pub struct Cli {
     #[arg(long, value_name = "N")]
     pub gif_fps: Option<u32>,
 
+    /// Record every Nth generation for --gif (default 1 = every generation).
+    ///
+    /// Long runs (for example Langton's Ant reaching its highway) can record a
+    /// bounded number of sampled frames instead of thousands of snapshots.
+    #[arg(long, value_name = "N")]
+    pub gif_stride: Option<u64>,
+
     /// Pixels per cell for PNG/GIF export (default 4).
     #[arg(long, value_name = "N")]
     pub cell_size: Option<u32>,
@@ -229,6 +236,15 @@ impl Cli {
         if self.gif_fps.is_some() && self.gif.is_none() {
             return Err("--gif-fps requires --gif".to_owned());
         }
+        if self.gif_stride.is_some() && self.gif.is_none() {
+            return Err("--gif-stride requires --gif".to_owned());
+        }
+        if !(1..=1_000_000).contains(&self.gif_stride()) {
+            return Err("--gif-stride must be 1–1000000".to_owned());
+        }
+        if self.gif.is_some() && self.gif_stride() > self.steps() {
+            return Err("--gif-stride cannot exceed --steps".to_owned());
+        }
         if self.cell_size.is_some() && self.png.is_none() && self.gif.is_none() {
             return Err("--cell-size requires --png or --gif".to_owned());
         }
@@ -325,6 +341,11 @@ impl Cli {
     /// GIF frame rate, applying the documented default.
     pub fn gif_fps(&self) -> u32 {
         self.gif_fps.unwrap_or(10)
+    }
+
+    /// GIF frame sampling stride, applying the documented default.
+    pub fn gif_stride(&self) -> u64 {
+        self.gif_stride.unwrap_or(1)
     }
 
     /// Grid width, applying the documented default.

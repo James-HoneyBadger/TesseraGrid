@@ -53,7 +53,7 @@ impl Grid {
     /// grid is mutated.
     pub fn map_cells<R: Send>(&self, f: impl Fn(usize) -> R + Sync + Send) -> Vec<R> {
         let n = self.cells.len();
-        if n >= PARALLEL_CELL_THRESHOLD {
+        if !cfg!(target_arch = "wasm32") && n >= PARALLEL_CELL_THRESHOLD {
             use rayon::prelude::*;
             (0..n).into_par_iter().map(f).collect()
         } else {
@@ -68,7 +68,7 @@ impl Grid {
     /// because cells are rewritten one index at a time. Large grids are updated
     /// in parallel.
     pub fn update_cells(&mut self, update: impl Fn(usize, u8) -> u8 + Sync + Send) {
-        if self.cells.len() >= PARALLEL_CELL_THRESHOLD {
+        if !cfg!(target_arch = "wasm32") && self.cells.len() >= PARALLEL_CELL_THRESHOLD {
             use rayon::prelude::*;
             self.cells
                 .par_iter_mut()
@@ -284,7 +284,7 @@ where
     T: Send,
     F: Fn(&mut [T], &[u8]) + Sync + Send,
 {
-    if cells.len() >= PARALLEL_CELL_THRESHOLD {
+    if !cfg!(target_arch = "wasm32") && cells.len() >= PARALLEL_CELL_THRESHOLD {
         use rayon::prelude::*;
         out.par_chunks_mut(w)
             .zip(cells.par_chunks(w))
@@ -302,7 +302,7 @@ where
     T: Send,
     F: Fn(usize, &mut [T]) + Sync + Send,
 {
-    if out.len() >= PARALLEL_CELL_THRESHOLD {
+    if !cfg!(target_arch = "wasm32") && out.len() >= PARALLEL_CELL_THRESHOLD {
         use rayon::prelude::*;
         out.par_chunks_mut(w)
             .enumerate()

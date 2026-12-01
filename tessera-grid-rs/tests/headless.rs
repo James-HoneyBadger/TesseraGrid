@@ -92,6 +92,47 @@ fn gif_requires_recorded_frames() {
 }
 
 #[test]
+fn gif_stride_samples_a_bounded_number_of_frames() {
+    let dir = temp_dir("gif-stride");
+    let gif = dir.join("out.gif");
+    let output = bin()
+        .args(["--mode", "Conway's Game of Life", "--pattern", "Glider"])
+        .args(["--width", "32", "--height", "32"])
+        .args(["--steps", "10", "--gif-stride", "3", "--gif-fps", "10"])
+        .arg("--gif")
+        .arg(&gif)
+        .output()
+        .expect("run tessera");
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    // Sampled generations: 3, 6, 9 and the final 10.
+    assert!(stdout.contains("frames: 4"), "{stdout}");
+    assert!(
+        stdout.contains("gif stride: every 3 generations"),
+        "{stdout}"
+    );
+    assert!(size(&gif) > 0, "GIF should not be empty");
+
+    // The stride must not be usable without --gif or beyond --steps.
+    let missing_gif = bin()
+        .args(["--steps", "4", "--gif-stride", "2", "--stats"])
+        .output()
+        .expect("run tessera");
+    assert!(!missing_gif.status.success());
+    assert!(String::from_utf8_lossy(&missing_gif.stderr).contains("--gif-stride requires --gif"));
+
+    let too_large = bin()
+        .args(["--steps", "4", "--gif-stride", "5", "--gif"])
+        .arg(dir.join("too.gif"))
+        .output()
+        .expect("run tessera");
+    assert!(!too_large.status.success());
+    assert!(String::from_utf8_lossy(&too_large.stderr).contains("cannot exceed --steps"));
+
+    std::fs::remove_dir_all(dir).ok();
+}
+
+#[test]
 fn elementary_rules_run_headless() {
     let output = bin()
         .args(["--rule", "W110", "--width", "40", "--height", "20"])

@@ -8,6 +8,8 @@
 - [Scientific methodology](scientific-methodology.md) — metric definitions and
   their limits.
 - [CLI reference](cli.md) — headless flags and examples.
+- [Browser preview](browser-preview.md) — WebAssembly build, serve and test commands.
+- [Demo gallery](demos.md) — engine-generated animations with source commands.
 - [Accessibility](accessibility.md) — scaling, contrast, keyboard, themes.
 - [Architecture](architecture.md) — crate layout and engine/UI separation.
 - [Performance](performance.md) — measured baselines and budgets.

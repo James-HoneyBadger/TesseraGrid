@@ -58,7 +58,7 @@ impl HexagonalLife {
             }
         };
 
-        if w * h >= PARALLEL_CELL_THRESHOLD {
+        if !cfg!(target_arch = "wasm32") && w * h >= PARALLEL_CELL_THRESHOLD {
             use rayon::prelude::*;
             counts
                 .par_chunks_mut(w)

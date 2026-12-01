@@ -628,3 +628,23 @@ fn experiment_replay_is_cell_for_cell_exact_for_every_mode() {
         }
     }
 }
+
+#[test]
+fn the_glider_gun_is_a_healthy_period_30_gun() {
+    // A grid large enough that emitted gliders do not wrap back into the
+    // gun within the checked window.
+    let mut sim = conway(80, 60);
+    sim.load_pattern("Glider Gun");
+    assert_eq!(sim.population(), 36, "the Gosper gun has 36 live cells");
+
+    // One glider is emitted every 30 generations: the population grows by
+    // exactly five cells per period while the gun mechanism stays intact.
+    for (steps, expected) in [(30, 41u64), (60, 46), (90, 51)] {
+        sim.run_steps(steps - sim.generation, || false);
+        assert_eq!(
+            sim.population(),
+            expected,
+            "population after {steps} generations"
+        );
+    }
+}

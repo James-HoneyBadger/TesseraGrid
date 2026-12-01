@@ -19,6 +19,7 @@ straightforward. With no arguments the window opens.
 | `--png <PATH>` | Write a PNG snapshot |
 | `--gif <PATH>` | Record frames and write a GIF |
 | `--gif-fps <N>` | GIF frame rate (default 10) |
+| `--gif-stride <N>` | Record every Nth generation for `--gif` (default 1) |
 | `--cell-size <N>` | Pixels per cell for PNG/GIF (default 4) |
 | `--rle <PATH>` | Write the final grid as RLE |
 | `--stats` | Print final statistics |

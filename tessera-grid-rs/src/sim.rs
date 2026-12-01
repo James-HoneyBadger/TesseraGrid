@@ -494,14 +494,7 @@ impl Simulation {
         self.update_ages();
 
         if self.record_frames {
-            let cells = self.display_cells();
-            self.frame_bytes += cells.len();
-            self.frame_buffer.push_back(cells);
-            while self.frame_bytes > self.max_frame_bytes && self.frame_buffer.len() > 1 {
-                if let Some(front) = self.frame_buffer.pop_front() {
-                    self.frame_bytes -= front.len();
-                }
-            }
+            self.record_frame();
         }
         self.bump();
         if self.record_timeline {
@@ -553,7 +546,7 @@ impl Simulation {
             }
         };
 
-        let pop: u64 = if cells.len() >= PARALLEL_CELL_THRESHOLD {
+        let pop: u64 = if !cfg!(target_arch = "wasm32") && cells.len() >= PARALLEL_CELL_THRESHOLD {
             age_grid
                 .par_iter_mut()
                 .enumerate()
@@ -898,6 +891,23 @@ impl Simulation {
     }
 
     // ── Frame recording ──────────────────────────────────────────────────────
+
+    /// Append the current display state as one animation frame.
+    ///
+    /// `step` calls this automatically when [`Simulation::record_frames`] is
+    /// set; sampled exports (for example the CLI's `--gif-stride`) call it
+    /// directly after advancing several generations so a long run records a
+    /// bounded number of frames rather than thousands of full-size snapshots.
+    pub fn record_frame(&mut self) {
+        let cells = self.display_cells();
+        self.frame_bytes += cells.len();
+        self.frame_buffer.push_back(cells);
+        while self.frame_bytes > self.max_frame_bytes && self.frame_buffer.len() > 1 {
+            if let Some(front) = self.frame_buffer.pop_front() {
+                self.frame_bytes -= front.len();
+            }
+        }
+    }
 
     pub fn clear_frames(&mut self) {
         self.frame_buffer.clear();

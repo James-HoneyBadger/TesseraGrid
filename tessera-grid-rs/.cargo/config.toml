@@ -1,0 +1,8 @@
+# Reproducible WASM test setup for the browser edition.
+#
+# `cargo test --target wasm32-unknown-unknown` uses the pinned
+# `wasm-bindgen-test-runner` (shipped with wasm-bindgen-cli 0.2.129, the version
+# recorded in Cargo.lock) so the same `#[wasm_bindgen_test]` parity tests run in
+# Node or a headless browser without per-machine configuration.
+[target.wasm32-unknown-unknown]
+runner = "wasm-bindgen-test-runner"

@@ -22,5 +22,11 @@ These are intentional, documented boundaries rather than silent surprises.
   packages are not yet built.
 - **Notarization** — no macOS notarization is claimed; unnotarized builds
   require the documented Gatekeeper override.
+- **Browser preview** — an experimental WebAssembly build with three validated
+  modes (Conway, Langton&rsquo;s Ant, Wireworld), grids bounded to 16&ndash;128
+  cells per side, serial stepping, and at most 32 generations per animation
+  frame. Painting, custom rules, RLE import/export, analysis, persistence,
+  timeline and the other automata are omitted; see
+  [browser preview](browser-preview.md).
 
 See [roadmap in README](../README.md#roadmap).

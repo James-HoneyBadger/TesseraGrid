@@ -11,6 +11,7 @@ publication requires maintainer authorization.
 | Snap (Ubuntu, strict) | **Published to stable**, version 6.5.1, AMD64, revision 1 on November 30, 2026; store installation tested on Ubuntu x86_64 in UTM. [Snap Store](https://snapcraft.io/tessera-grid) · [Qualification](snap-store.md) |
 | macOS (Apple Silicon) | `packaging/macos/` (icon, `Info.plist`, `bundle.sh`) written; **bundle assembly + smoke test validated locally**; signing/notarization not performed |
 | Windows x86_64 | `packaging/windows/build-zip.ps1` written; **not built** |
+| Browser (WebAssembly) | `web/` source plus `scripts/build-web.sh`; built to static assets and served over HTTP (any subpath). Not part of the desktop packages; deployment is pending maintainer approval |
 | Release pipeline | Hardened: version check, smoke tests, architecture verification, SHA-256 checksums, draft releases |
 
 ## Arch Linux

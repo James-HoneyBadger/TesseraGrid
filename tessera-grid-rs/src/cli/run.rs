@@ -121,17 +121,21 @@ pub fn run(cli: &Cli) -> Result<(), String> {
         emitln!("saved experiment to {}", path.display());
     }
 
-    sim.record_frames = cli.gif.is_some();
+    let sampling = cli.gif.is_some() && cli.gif_stride() > 1;
+    sim.record_frames = cli.gif.is_some() && !sampling;
     sim.detect_cycles = cli.analyze || cli.analysis_csv.is_some();
     let mut csv = open_metrics_csv(cli.analysis_csv.as_deref())?;
     if let Some(writer) = &mut csv {
         write_metrics(writer, &metadata, sim.metrics())?;
     }
-    if csv.is_some() {
-        for _ in 0..cli.steps() {
+    if csv.is_some() || sampling {
+        for generation in 1..=cli.steps() {
             sim.step();
             if let Some(writer) = &mut csv {
                 write_metrics(writer, &metadata, sim.metrics())?;
+            }
+            if sampling && (generation % cli.gif_stride() == 0 || generation == cli.steps()) {
+                sim.record_frame();
             }
         }
     } else {
@@ -174,8 +178,11 @@ pub fn run(cli: &Cli) -> Result<(), String> {
     emitln!("generation: {}", sim.generation);
     emitln!("population: {}", sim.population());
     emitln!("density: {:.2}%", sim.density() * 100.0);
-    if sim.record_frames {
+    if cli.gif.is_some() {
         emitln!("frames: {}", sim.frame_count());
+        if cli.gif_stride() > 1 {
+            emitln!("gif stride: every {} generations", cli.gif_stride());
+        }
     }
     if let (Some(experiment), Some(steps)) = (experiment, cli.divergence) {
         run_divergence(experiment, steps)?;

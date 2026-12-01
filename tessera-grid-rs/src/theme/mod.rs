@@ -151,6 +151,7 @@ impl ThemeColors {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn aging_color(base: Color32, age: u32) -> Color32 {
     let t = (age as f32 / 200.0).min(1.0);
     let warm = Color32::from_rgb(255, 180, 40);
@@ -177,6 +178,7 @@ fn rgb(r: u8, g: u8, b: u8) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn mix(from: Color32, to: Color32, t: f32) -> Color32 {
     let lerp = |a: u8, b: u8| (a as f32 * (1.0 - t) + b as f32 * t) as u8;
     Color32::from_rgb(

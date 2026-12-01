@@ -62,6 +62,9 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
         let mut file = File::create(&tmp)?;
         file.write_all(data)?;
         file.sync_all()?;
+        // Windows cannot rename over an open file; WASM has no filesystem, so
+        // the drop is both unnecessary and a no-op there.
+        #[cfg(not(target_arch = "wasm32"))]
         drop(file);
         std::fs::rename(&tmp, path)?;
         Ok(())

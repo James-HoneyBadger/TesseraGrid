@@ -12,6 +12,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   workflow (`.github/workflows/snap-build.yml`) and the distribution guide
   (`docs/snap-store.md`). Publication to the Snap Store remains a maintainer
   decision and is not automated.
+- **Experimental WebAssembly browser preview**: the native simulation engine
+  compiled to `wasm32-unknown-unknown` and driven from a static, offline
+  HTML/CSS/JS front end (`web/`). Three validated modes (Conway&rsquo;s Game of
+  Life, Langton&rsquo;s Ant, Wireworld) with bounded grids (16&ndash;128 per
+  side), serial stepping and at most 32 generations per animation frame. See
+  [`docs/browser-preview.md`](docs/browser-preview.md).
+- **Deterministic native/WASM parity tests** (`src/parity.rs`): canonical cells,
+  auxiliary state and generation fingerprints for Conway, Langton and
+  Wireworld, asserted against native golden values on both targets, plus
+  browser-bridge bounds and validation tests (`src/browser.rs`).
+- **`--gif-stride`** headless CLI flag: record every Nth generation for
+  `--gif`, so long runs (for example Langton&rsquo;s Ant highway formation)
+  keep a bounded number of sampled frames.
+- **Engine-generated demonstration gallery** (`docs/demos.md`): GIFs produced by
+  the headless CLI for the Glider Gun, Wireworld Clock/Junction and Langton&rsquo;s
+  Ant, each with its exact source command and provenance.
+- Browser-edition CI (`.github/workflows/browser.yml`): WASM check, lint,
+  release build and Node parity tests, plus headless-browser smoke and parity
+  tests.
+
+### Fixed
+- The built-in **Glider Gun** pattern was malformed and self-destructed within
+  a few generations. It is replaced with the verified 36-cell Gosper Glider Gun
+  (period 30, one glider emitted every 30 generations), covered by a regression
+  test.
+- The WASM library build no longer warns about app-only theme helpers, and
+  `persist::write_atomic` no longer trips `clippy::drop_non_drop` on the
+  `wasm32` target where `File` has no drop implementation.
 
 ## [6.5.1] — 2026-11-29
 

@@ -1,0 +1,14 @@
+{
+  "name": "tessera-grid-browser-tests",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Headless-browser smoke and parity checks for the Tessera Grid WASM preview.",
+  "type": "module",
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "parity": "node parity.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

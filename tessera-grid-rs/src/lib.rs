@@ -7,8 +7,12 @@
 //! The simulation itself ([`sim`], [`core`], [`automata`], [`rle`], [`export`])
 //! has no UI dependency; [`app`] and [`cli`] are the two front-ends.
 
+#[cfg(not(target_arch = "wasm32"))]
 pub mod app;
 pub mod automata;
+#[cfg(target_arch = "wasm32")]
+mod browser;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod cli;
 pub mod comparison;
 pub mod core;
@@ -16,6 +20,7 @@ pub mod experiment;
 pub mod export;
 pub mod guided;
 pub mod library;
+pub mod parity;
 pub mod patterns;
 pub mod persist;
 pub mod rle;
