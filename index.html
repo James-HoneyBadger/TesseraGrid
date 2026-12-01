@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <link rel="icon" href="data:," />
+  <title>Tessera Grid — Browser Preview</title>
+  <meta
+    name="description"
+    content="A bounded, offline preview of the Tessera Grid simulation engine compiled to WebAssembly. No server, analytics or external assets."
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>Tessera Grid</h1>
+    <p class="subtitle">
+      Limited browser preview of the native simulation engine (WebAssembly). Runs entirely
+      in your browser — no backend, analytics or external assets.
+    </p>
+  </header>
+
+  <main class="app-main">
+    <section class="controls" aria-label="Simulation controls">
+      <div class="control-group">
+        <label for="mode-select">Mode</label>
+        <select id="mode-select"></select>
+      </div>
+
+      <div class="control-group">
+        <label for="pattern-select">Pattern</label>
+        <select id="pattern-select"></select>
+      </div>
+
+      <div class="button-group" role="group" aria-label="Playback controls">
+        <button id="play-toggle" type="button">Play</button>
+        <button id="step" type="button">Step</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+
+      <div class="control-group">
+        <label for="speed-select">Steps / frame</label>
+        <select id="speed-select">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="4" selected>4</option>
+          <option value="8">8</option>
+          <option value="16">16</option>
+          <option value="32">32</option>
+        </select>
+      </div>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite">
+      Loading WebAssembly…
+    </p>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <div class="canvas-frame">
+      <canvas id="grid-canvas" role="img" aria-label="Cellular automaton grid"></canvas>
+    </div>
+
+    <dl id="legend" class="legend" aria-label="Cell state legend"></dl>
+  </main>
+
+  <footer class="app-footer">
+    <p>
+      Deterministic native/browser engine parity is verified for Conway&rsquo;s Game of Life,
+      Langton&rsquo;s Ant and Wireworld. This preview omits native GUI features and is not a
+      replacement for the desktop application. Only three automata and built-in patterns are included;
+      editing, analysis, export and saved experiments require the native application.
+      <a href="https://github.com/James-HoneyBadger/TesseraGrid">Explore the full desktop project</a>.
+    </p>
+  </footer>
+
+  <script type="module" src="./preview.js"></script>
+</body>
+</html>

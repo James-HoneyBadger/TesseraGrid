@@ -1,0 +1,237 @@
+/* Tessera Grid browser preview — Contemporary Classic palette.
+   Colours mirror tessera-grid-rs/src/theme/palettes.rs. No external fonts or
+   assets; the page is fully self-contained. */
+
+:root {
+  --window: #faf6ee;
+  --panel: #f1eade;
+  --card: #f7f1e6;
+  --stroke: #d3c7b2;
+  --faint: #ebe3d5;
+  --extreme: #e0d6c4;
+  --grid: #d5cab6;
+  --ok: #5f7d2e;
+  --charcoal: #362e26;
+  --ink: #362e26;
+  --muted: #6d6252;
+  --honey: #b07418;
+  --honey-dark: #8a5912;
+  --focus: #b07418;
+
+  /* Engine cell-state palette (state 0..8), same order as native. */
+  --cell-0: #f7f1e6;
+  --cell-1: #362e26;
+  --cell-2: #1d70b8;
+  --cell-3: #e69f00;
+  --cell-4: #56b4e9;
+  --cell-5: #009e73;
+  --cell-6: #f0e442;
+  --cell-7: #d55e00;
+  --cell-8: #968c7c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--window);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.app-header {
+  padding: 1.5rem 1.25rem 0.75rem;
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 0.02em;
+}
+
+.subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  max-width: 42rem;
+}
+
+.app-main {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 2rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 8rem;
+}
+
+.control-group label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+select,
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  padding: 0.42rem 0.6rem;
+}
+
+select {
+  min-width: 11rem;
+}
+
+select:hover,
+button:hover {
+  border-color: var(--honey);
+}
+
+select:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.button-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.button-group button {
+  min-width: 4.4rem;
+  cursor: pointer;
+}
+
+.button-group button[aria-pressed="true"] {
+  background: var(--honey);
+  border-color: var(--honey-dark);
+  color: #fff;
+}
+
+.status {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.status strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.error {
+  background: #fbeae8;
+  border: 1px solid #c96a5b;
+  color: #7c2d20;
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  margin: 0 0 0.9rem;
+}
+
+.canvas-frame {
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  padding: 0.75rem;
+  display: flex;
+  justify-content: center;
+}
+
+#grid-canvas {
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  image-rendering: pixelated;
+  border: 1px solid var(--grid);
+  background: var(--cell-0);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.legend div {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend .swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid var(--stroke);
+  border-radius: 3px;
+}
+
+.app-footer {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.app-footer p {
+  margin: 0.5rem 0 0;
+}
+
+@media (max-width: 36rem) {
+  .controls {
+    align-items: stretch;
+  }
+
+  .control-group {
+    min-width: 100%;
+  }
+
+  .button-group button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #grid-canvas {
+    image-rendering: auto;
+  }
+}
