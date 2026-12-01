@@ -24,6 +24,11 @@ Tessera Grid combines native Rust performance and parallel simulation with an in
 
 ```bash
 sudo snap install tessera-grid
+```
+
+Launch the application separately:
+
+```bash
 tessera-grid
 ```
 
@@ -106,10 +111,17 @@ See the [full CLI reference](docs/cli.md) for every flag and more examples.
 
 ## Roadmap
 
-- [ ] GPU (`wgpu` compute) stepping backend
-- [ ] Runtime plugin loading for custom automata
-- [ ] RLE multistate authoring in the pattern editor
-- [ ] MP4/WebM export
+**Priority 1 — visual scale and sharing**
+
+- [ ] GPU (`wgpu` compute) stepping backend — optional acceleration with CPU fallback and verified simulation parity.
+- [ ] MP4/WebM export — high-resolution, deterministic recording with documented codec and platform requirements.
+
+**Priority 2 — extensibility and authoring**
+
+- [ ] RLE multistate authoring in the pattern editor.
+- [ ] Runtime plugin loading for custom automata — subject to a separate security and compatibility review.
+
+These are priorities, not release commitments. Reproducibility, offline operation and correctness remain requirements.
 
 ## Contributing
 
