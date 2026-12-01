@@ -12,9 +12,9 @@
 
 ## Tessera Grid in action
 
-![Animated recording of the Tessera Grid browser preview running a Glider Gun simulation](docs/screenshots/browser-demo.gif)
+![Animated recording of the Tessera Grid browser preview running a Random Soup simulation](docs/screenshots/browser-demo.gif)
 
-*Automatically looping demonstration captured from the real WebAssembly engine — Glider Gun, Conway’s Game of Life.*
+*Automatically looping demonstration captured from the real WebAssembly engine — Random Soup, Conway’s Game of Life.*
 
 The browser edition requires no download, installation or account. It supports Conway's Game of Life, Langton's Ant, Wireworld, built-in patterns and playback controls directly in your browser using the native Rust engine compiled to WebAssembly.
 
