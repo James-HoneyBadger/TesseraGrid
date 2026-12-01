@@ -25,7 +25,7 @@ integration decision is still open.
 
 - [Pico/OS](https://github.com/James-HoneyBadger/PicoOS)
 - [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid)
-- [Honey Badger Universe](https://github.com/James-HoneyBadger)
+- [Honey Badger Universe LLC](https://github.com/James-HoneyBadger)
 
 ## License and standards
 

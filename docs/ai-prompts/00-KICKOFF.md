@@ -1,6 +1,6 @@
 # TesseraGrid Pico — master kickoff
 
-Act as lead embedded engineer for Honey Badger Universe. Read all six numbered prompts and the actual Pico/OS AGENTS.md and HBSS.md. Slackware AMD64 is the primary development host. Source repositories are under ~/HoneyBadgerUniverse/sources.
+Act as lead embedded engineer for Honey Badger Universe LLC. Read all six numbered prompts and the actual Pico/OS AGENTS.md and HBSS.md. Slackware AMD64 is the primary development host. Source repositories are under ~/HoneyBadgerUniverse/sources.
 
 Develop TesseraGrid Pico, a bounded-memory native PicoCalc cellular automaton application derived conceptually from desktop TesseraGrid. Inspect the native MAPP SDK and built-in application interfaces; prefer a separately installable native MAPP if it can safely provide required graphics, keyboard and timing APIs; otherwise use a feature branch of Pico/OS for built-in integration. Document the decision and ABI constraints. Respect GPLv3 for Pico/OS-derived code and preserve MIT attribution for reused TesseraGrid code.
 
