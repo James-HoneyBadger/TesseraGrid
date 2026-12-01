@@ -1,5 +1,7 @@
 # TesseraGrid Pico
 
+*Honey Badger Universe LLC*
+
 A planned native cellular automata application for PicoCalc running Pico/OS,
 inspired by [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid).
 
