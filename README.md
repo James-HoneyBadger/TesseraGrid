@@ -14,6 +14,10 @@
 
 [![Launch interactive browser demo](https://img.shields.io/badge/Launch-Interactive%20Browser%20Demo-367c59?style=for-the-badge&logo=webassembly&logoColor=white)](https://james-honeybadger.github.io/TesseraGrid/)
 
+[![Animated recording of the Tessera Grid browser preview running a Glider Gun simulation](docs/screenshots/browser-demo.gif)](https://james-honeybadger.github.io/TesseraGrid/)
+
+*Animated recording of the real WebAssembly engine. Click the animation to run the interactive preview.*
+
 **No download, installation or account required.** Explore Conway's Game of Life, Langton's Ant, Wireworld, built-in patterns and playback controls directly in your browser using the native Rust engine compiled to WebAssembly.
 
 This is a **limited preview**, not the full desktop application. For all automata, editing, analysis, export and saved experiments, use the native application. [Browser preview source and documentation](https://github.com/James-HoneyBadger/TesseraGrid/tree/feature/browser-edition).
