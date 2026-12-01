@@ -12,6 +12,18 @@
 
 ![Tessera Grid screenshot](docs/screenshot.png)
 
+## Try Tessera Grid in your browser
+
+[**Launch the limited browser preview**](https://james-honeybadger.github.io/TesseraGrid/)
+
+No installation or account required. The preview runs the native Rust engine
+through WebAssembly, with Conway's Game of Life, Langton's Ant, Wireworld,
+built-in patterns and playback controls on bounded grids.
+
+**This is a limited demonstration, not the full desktop application.**
+For all automata, editing, analysis, export and saved experiments, use the
+native application. [Browser preview source and documentation](https://github.com/James-HoneyBadger/TesseraGrid/tree/feature/browser-edition).
+
 ## Why Tessera Grid?
 
 Tessera Grid combines native Rust performance and parallel simulation with an interactive egui workspace for exploring cellular automata. Rather than choosing between scripting-only tools and GUI-only simulators, you get both interfaces powered by the same simulation engine. Versioned experiment files and a headless CLI enable reproducible runs, automated experiments, and quantitative analysis. Explore visually, investigate systematically, and reproduce your results with the same software version.
