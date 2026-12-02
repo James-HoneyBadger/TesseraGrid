@@ -50,6 +50,29 @@
     <category>Science</category>
   </categories>
 
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main simulation workspace</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/main-window.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Isometric 3D visualization</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/isometric-3d.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Interactive pattern gallery</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/pattern-gallery.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Simulation statistics</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/statistics.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Customizable application themes</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/themes.png</image>
+    </screenshot>
+  </screenshots>
+
   <content_rating type="oars-1.1" />
 
   <releases>
