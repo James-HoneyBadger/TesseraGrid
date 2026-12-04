@@ -1,0 +1,547 @@
+//! Optional X11 frontend; no external Rust crates.
+//! Xlib ABI declarations use native C integer and pointer widths.
+use std::{
+    ffi::{c_char, c_int, c_long, c_uint, c_ulong, c_void, CString},
+    ptr,
+    time::{Duration, Instant},
+};
+use tesseragrid_hurd::{rle::Pattern, Boundary, Grid, Rule};
+type D = *mut c_void;
+type W = c_ulong;
+type GC = *mut c_void;
+#[repr(C)]
+struct KeyEvent {
+    kind: c_int,
+    serial: c_ulong,
+    send: c_int,
+    display: D,
+    window: W,
+    root: W,
+    subwindow: W,
+    time: c_ulong,
+    x: c_int,
+    y: c_int,
+    x_root: c_int,
+    y_root: c_int,
+    state: c_uint,
+    keycode: c_uint,
+    same_screen: c_int,
+}
+#[repr(C)]
+struct ButtonEvent {
+    kind: c_int,
+    serial: c_ulong,
+    send: c_int,
+    display: D,
+    window: W,
+    root: W,
+    subwindow: W,
+    time: c_ulong,
+    x: c_int,
+    y: c_int,
+    x_root: c_int,
+    y_root: c_int,
+    state: c_uint,
+    button: c_uint,
+    same_screen: c_int,
+}
+#[repr(C)]
+struct ClientEvent {
+    kind: c_int,
+    serial: c_ulong,
+    send: c_int,
+    display: D,
+    window: W,
+    message_type: W,
+    format: c_int,
+    data: [c_long; 5],
+}
+#[repr(C)]
+union Event {
+    kind: c_int,
+    pad: [c_long; 24],
+    key: std::mem::ManuallyDrop<KeyEvent>,
+    button: std::mem::ManuallyDrop<ButtonEvent>,
+    client: std::mem::ManuallyDrop<ClientEvent>,
+}
+#[link(name = "libX11.so.6", kind = "dylib", modifiers = "+verbatim")]
+extern "C" {
+    fn XOpenDisplay(name: *const c_char) -> D;
+    fn XDefaultScreen(d: D) -> c_int;
+    fn XRootWindow(d: D, s: c_int) -> W;
+    fn XDefaultColormap(d: D, s: c_int) -> W;
+    fn XAllocNamedColor(
+        d: D,
+        m: W,
+        name: *const c_char,
+        screen: *mut Color,
+        exact: *mut Color,
+    ) -> c_int;
+    fn XCreateSimpleWindow(
+        d: D,
+        p: W,
+        x: c_int,
+        y: c_int,
+        w: c_uint,
+        h: c_uint,
+        b: c_uint,
+        border: W,
+        bg: W,
+    ) -> W;
+    fn XStoreName(d: D, w: W, name: *const c_char) -> c_int;
+    fn XSelectInput(d: D, w: W, mask: c_long) -> c_int;
+    fn XMapWindow(d: D, w: W) -> c_int;
+    fn XCreateGC(d: D, w: W, mask: c_ulong, values: *mut c_void) -> GC;
+    fn XSetForeground(d: D, g: GC, pixel: W) -> c_int;
+    fn XFillRectangle(
+        d: D,
+        w: W,
+        g: GC,
+        x: c_int,
+        y: c_int,
+        width: c_uint,
+        height: c_uint,
+    ) -> c_int;
+    fn XDrawString(d: D, w: W, g: GC, x: c_int, y: c_int, s: *const c_char, n: c_int) -> c_int;
+    fn XPending(d: D) -> c_int;
+    fn XQueryPointer(
+        d: D,
+        w: W,
+        root: *mut W,
+        child: *mut W,
+        rx: *mut c_int,
+        ry: *mut c_int,
+        x: *mut c_int,
+        y: *mut c_int,
+        mask: *mut c_uint,
+    ) -> c_int;
+    fn XSetInputFocus(d: D, w: W, revert: c_int, time: W) -> c_int;
+    fn XNextEvent(d: D, e: *mut Event) -> c_int;
+    fn XLookupKeysym(e: *mut KeyEvent, index: c_int) -> W;
+    fn XInternAtom(d: D, name: *const c_char, only: c_int) -> W;
+    fn XSetWMProtocols(d: D, w: W, atoms: *mut W, count: c_int) -> c_int;
+    fn XFlush(d: D) -> c_int;
+    fn XFreeGC(d: D, g: GC) -> c_int;
+    fn XDestroyWindow(d: D, w: W) -> c_int;
+    fn XCloseDisplay(d: D) -> c_int;
+}
+#[repr(C)]
+#[derive(Default)]
+struct Color {
+    pixel: W,
+    red: u16,
+    green: u16,
+    blue: u16,
+    flags: c_char,
+    pad: c_char,
+}
+const WIDTH: u32 = 760;
+const HEIGHT: u32 = 560;
+const TOP: i32 = 86;
+const LEFT: i32 = 18;
+fn color(d: D, map: W, s: &str) -> Result<W, String> {
+    let name = CString::new(s).map_err(|e| e.to_string())?;
+    let (mut a, mut b) = (Color::default(), Color::default());
+    if unsafe { XAllocNamedColor(d, map, name.as_ptr(), &mut a, &mut b) } == 0 {
+        Err(format!("cannot allocate color {s}"))
+    } else {
+        Ok(a.pixel)
+    }
+}
+struct Ui {
+    d: D,
+    w: W,
+    g: GC,
+    bg: W,
+    ink: W,
+    grid: W,
+    live: W,
+    button: W,
+}
+impl Ui {
+    fn rect(&self, c: W, x: i32, y: i32, w: u32, h: u32) {
+        unsafe {
+            XSetForeground(self.d, self.g, c);
+            XFillRectangle(self.d, self.w, self.g, x, y, w, h);
+        }
+    }
+    fn text(&self, x: i32, y: i32, s: &str) {
+        unsafe {
+            XSetForeground(self.d, self.g, self.ink);
+            XDrawString(
+                self.d,
+                self.w,
+                self.g,
+                x,
+                y,
+                s.as_ptr().cast(),
+                s.len() as c_int,
+            );
+        }
+    }
+    fn draw(&self, a: &App) {
+        self.rect(self.bg, 0, 0, WIDTH, HEIGHT);
+        self.text(
+            18,
+            23,
+            "TESSERAGRID / GNU HURD     Honey Badger Universe LLC",
+        );
+        for (i, label) in [
+            if a.running { "Pause" } else { "Play" },
+            "Step",
+            "Clear",
+            "Random",
+            "Slower",
+            "Faster",
+            "Zoom -",
+            "Zoom +",
+            "Load",
+            "Save",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let x = 18 + 73 * i as i32;
+            self.rect(self.button, x, 34, 68, 25);
+            self.text(x + 6, 51, label);
+        }
+        self.text(
+            18,
+            76,
+            &format!(
+                "{} | {} | generation {} | population {} | {} ms",
+                a.rule,
+                a.boundary.name(),
+                a.grid.generation,
+                a.grid.population(),
+                a.delay
+            ),
+        );
+        let z = a.zoom;
+        let cols = (724 / z) as usize;
+        let rows = (440 / z) as usize;
+        for y in 0..a.grid.height().min(rows) {
+            for x in 0..a.grid.width().min(cols) {
+                self.rect(
+                    if a.grid.alive(x, y) {
+                        self.live
+                    } else {
+                        self.grid
+                    },
+                    LEFT + x as i32 * z,
+                    TOP + y as i32 * z,
+                    (z - 1) as u32,
+                    (z - 1) as u32,
+                );
+            }
+        }
+        if let Some((x, y)) = a.cursor {
+            if x < cols && y < rows && x < a.grid.width() && y < a.grid.height() {
+                let px = LEFT + x as i32 * z;
+                let py = TOP + y as i32 * z;
+                self.rect(self.ink, px, py, z as u32, 2);
+                self.rect(self.ink, px, py, 2, z as u32);
+                self.rect(self.ink, px + z - 2, py, 2, z as u32);
+                self.rect(self.ink, px, py + z - 2, z as u32, 2);
+            }
+        }
+        self.text(
+            18,
+            539,
+            "Space play | N step | C clear | R random | F/D speed | +/- zoom",
+        );
+        self.text(18, 553, &a.status);
+        unsafe {
+            XFlush(self.d);
+        }
+    }
+}
+struct App {
+    grid: Grid,
+    rule: Rule,
+    boundary: Boundary,
+    running: bool,
+    delay: u64,
+    zoom: i32,
+    seed: u64,
+    path: String,
+    status: String,
+    cursor: Option<(usize, usize)>,
+}
+impl App {
+    fn pointer(&mut self, x: i32, y: i32, button: u32) {
+        if button == 1 && (34..59).contains(&y) && x >= 18 && (x - 18) % 73 < 68 {
+            let i = (x - 18) / 73;
+            if i < 10 {
+                self.action(i);
+            }
+        } else if x >= LEFT
+            && y >= TOP
+            && y < TOP + 440
+            && x < LEFT + 724
+            && (button == 1 || button == 3)
+        {
+            let (cx, cy) = (
+                ((x - LEFT) / self.zoom) as usize,
+                ((y - TOP) / self.zoom) as usize,
+            );
+            if cx < self.grid.width() && cy < self.grid.height() {
+                self.running = false;
+                self.cursor = Some((cx, cy));
+                let _ = self.grid.set(cx, cy, button == 1);
+            }
+        }
+    }
+    fn action(&mut self, i: i32) {
+        match i {
+            0 => self.running = !self.running,
+            1 => {
+                self.running = false;
+                self.grid.step(self.rule, self.boundary);
+            }
+            2 => {
+                self.running = false;
+                self.grid.clear();
+            }
+            3 => {
+                self.running = false;
+                self.grid.clear();
+                self.seed = self.seed.wrapping_add(1);
+                let _ = self.grid.fill_random(self.seed, 30);
+            }
+            4 => self.delay = (self.delay + 50).min(2000),
+            5 => self.delay = self.delay.saturating_sub(50).max(50),
+            6 => self.zoom = (self.zoom - 1).max(3),
+            7 => self.zoom = (self.zoom + 1).min(24),
+            8 => {
+                self.running = false;
+                let result = (|| -> Result<(), String> {
+                    use std::io::Read;
+                    let mut s = String::new();
+                    std::fs::File::open(&self.path)
+                        .map_err(|e| e.to_string())?
+                        .take(1_000_001)
+                        .read_to_string(&mut s)
+                        .map_err(|e| e.to_string())?;
+                    if s.len() > 1_000_000 {
+                        return Err("RLE file too large".into());
+                    }
+                    let p = Pattern::parse(&s)?;
+                    if p.width > 256 || p.height > 256 {
+                        return Err("GUI pattern exceeds 256 x 256".into());
+                    }
+                    let mut grid = Grid::new(p.width.max(60), p.height.max(36))?;
+                    for &(x, y) in &p.cells {
+                        grid.set(x, y, true)?;
+                    }
+                    self.grid = grid;
+                    if let Some(r) = p.rule {
+                        self.rule = r;
+                    }
+                    Ok(())
+                })();
+                self.status = match result {
+                    Ok(()) => format!("Loaded {}", self.path),
+                    Err(e) => format!("Load: {e}"),
+                };
+            }
+            9 => {
+                let result = (|| -> std::io::Result<()> {
+                    use std::io::Write;
+                    let mut f = std::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(&self.path)?;
+                    f.write_all(Pattern::from_grid(&self.grid).to_rle(self.rule).as_bytes())
+                })();
+                self.status = match result {
+                    Ok(()) => format!("Saved {}", self.path),
+                    Err(e) => format!("Save: {e} (existing files never overwritten)"),
+                };
+            }
+            _ => {}
+        }
+    }
+}
+fn run() -> Result<(), String> {
+    let mut a = App {
+        grid: Grid::new(60, 36)?,
+        rule: Rule::default(),
+        boundary: Boundary::Wrap,
+        running: false,
+        delay: 250,
+        zoom: 12,
+        seed: 42,
+        path: std::env::args()
+            .nth(1)
+            .unwrap_or_else(|| "tessera.rle".into()),
+        status: "Arrows move cursor | Enter toggle cell | L load | S save | Q quit".into(),
+        cursor: Some((30, 18)),
+    };
+    for (x, y) in [(30, 16), (31, 17), (29, 18), (30, 18), (31, 18)] {
+        a.grid.set(x, y, true)?;
+    }
+    unsafe {
+        let d = XOpenDisplay(ptr::null());
+        if d.is_null() {
+            return Err("No X11 display; start X first and set DISPLAY".into());
+        }
+        let s = XDefaultScreen(d);
+        let map = XDefaultColormap(d, s);
+        let colors = (|| {
+            Ok::<_, String>((
+                color(d, map, "#eeeae1")?,
+                color(d, map, "#292e32")?,
+                color(d, map, "#faf8f2")?,
+                color(d, map, "#386e65")?,
+                color(d, map, "#d4d9d0")?,
+            ))
+        })();
+        let (bg, ink, grid, live, button) = match colors {
+            Ok(c) => c,
+            Err(e) => {
+                XCloseDisplay(d);
+                return Err(e);
+            }
+        };
+        let w = XCreateSimpleWindow(d, XRootWindow(d, s), 30, 30, WIDTH, HEIGHT, 1, ink, bg);
+        let title = CString::new("TesseraGrid - GNU/Hurd").unwrap();
+        XStoreName(d, w, title.as_ptr());
+        let mut close = XInternAtom(d, b"WM_DELETE_WINDOW\0".as_ptr().cast(), 0);
+        XSetWMProtocols(d, w, &mut close, 1);
+        XSelectInput(d, w, (1 << 0) | (1 << 2) | (1 << 15) | (1 << 17));
+        XMapWindow(d, w);
+        XFlush(d);
+        let g = XCreateGC(d, w, 0, ptr::null_mut());
+        let ui = Ui {
+            d,
+            w,
+            g,
+            bg,
+            ink,
+            grid,
+            live,
+            button,
+        };
+        let mut last = Instant::now();
+        let mut dirty = true;
+        let mut destroyed = false;
+        let mut pointer_mask = 0u32;
+        let mut event_buttons = false;
+        'outer: loop {
+            while XPending(d) > 0 {
+                let mut e = Event { pad: [0; 24] };
+                XNextEvent(d, &mut e);
+                match e.kind {
+                    2 => {
+                        let k = XLookupKeysym(&mut *e.key, 0);
+                        match k {
+                            0x71 | 0xff1b => break 'outer,
+                            0x20 => a.action(0),
+                            0x6e => a.action(1),
+                            0x63 => a.action(2),
+                            0x72 => a.action(3),
+                            0x64 => a.action(4),
+                            0x66 => a.action(5),
+                            0x2d | 0xffad => a.action(6),
+                            0x3d | 0x2b | 0xffab => a.action(7),
+                            0x6c => a.action(8),
+                            0x73 => a.action(9),
+                            0xff51..=0xff54 => {
+                                let (x, y) = a.cursor.unwrap_or((0, 0));
+                                let maxx = a
+                                    .grid
+                                    .width()
+                                    .min((724 / a.zoom) as usize)
+                                    .saturating_sub(1);
+                                let maxy = a
+                                    .grid
+                                    .height()
+                                    .min((440 / a.zoom) as usize)
+                                    .saturating_sub(1);
+                                a.cursor = Some(match k {
+                                    0xff51 => (x.saturating_sub(1), y.min(maxy)),
+                                    0xff52 => (x.min(maxx), y.saturating_sub(1)),
+                                    0xff53 => ((x + 1).min(maxx), y.min(maxy)),
+                                    _ => (x.min(maxx), (y + 1).min(maxy)),
+                                });
+                            }
+                            0xff0d => {
+                                if let Some((x, y)) = a.cursor {
+                                    a.running = false;
+                                    let alive = !a.grid.alive(x, y);
+                                    let _ = a.grid.set(x, y, alive);
+                                }
+                            }
+                            _ => {}
+                        }
+                        dirty = true;
+                    }
+                    4 => {
+                        let b = &*e.button;
+                        event_buttons = true;
+                        eprintln!("X11 button {} at {},{}", b.button, b.x, b.y);
+                        a.pointer(b.x, b.y, b.button);
+                        dirty = true;
+                    }
+                    12 | 22 => dirty = true,
+                    19 => {
+                        XSetInputFocus(d, w, 1, 0);
+                        dirty = true;
+                    }
+                    17 => {
+                        destroyed = true;
+                        break 'outer;
+                    }
+                    33 => {
+                        if e.client.data[0] as W == close {
+                            break 'outer;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            // Poll core pointer as a fallback if the Hurd X server fails to deliver button events.
+            let (mut root, mut child, mut rx, mut ry, mut px, mut py, mut mask) =
+                (0, 0, 0, 0, 0, 0, 0);
+            if XQueryPointer(
+                d, w, &mut root, &mut child, &mut rx, &mut ry, &mut px, &mut py, &mut mask,
+            ) != 0
+            {
+                let pressed = mask & !pointer_mask;
+                if !event_buttons {
+                    for (bit, button) in [(1 << 8, 1), (1 << 10, 3)] {
+                        if pressed & bit != 0 {
+                            eprintln!("X11 polled button {button} at {px},{py}");
+                            a.pointer(px, py, button);
+                            dirty = true;
+                        }
+                    }
+                }
+                pointer_mask = mask;
+            }
+            if a.running && last.elapsed() >= Duration::from_millis(a.delay) {
+                a.grid.step(a.rule, a.boundary);
+                last = Instant::now();
+                dirty = true;
+            }
+            if dirty {
+                ui.draw(&a);
+                dirty = false;
+            }
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        XFreeGC(d, g);
+        if !destroyed {
+            XDestroyWindow(d, w);
+        }
+        XCloseDisplay(d);
+    }
+    Ok(())
+}
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("TesseraGrid X11: {e}");
+        std::process::exit(1)
+    }
+}

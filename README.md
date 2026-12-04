@@ -1,24 +1,26 @@
 # TesseraGrid Debian GNU/Hurd
 
-A Honey Badger Universe LLC experimental native port of [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid), a Rust cellular automaton simulator.
+An experimental native cellular automaton simulator from **Honey Badger Universe LLC**, adapted from [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid).
 
-**Status: initial porting scaffold; no native build or package has been verified.** Debian GNU/Hurd is the target, not Debian GNU/Linux or Linux emulation.
+**Native graphical milestone accepted — December 4, 2026.**
 
-## Getting started
+Verified on Debian GNU/Hurd i686 with Rust 1.85 and X.Org 1.21.1.16. Independent Rust engine, no external Rust crates, optional lightweight X11 GUI. Not a Linux compatibility layer.
 
-On the target OS, install Git and a native Rust/Cargo toolchain (upstream requires Rust 1.95 or newer). See [porting notes](docs/PORTING.md) before installing dependencies. Run:
+## Build and run
 
 ```sh
-sh scripts/probe.sh
-sh scripts/fetch-upstream.sh
-sh scripts/build.sh
-sh scripts/smoke.sh
-````
+cd hurd-native
+cargo test --locked --offline
+cargo build --release --locked --offline --features x11 --bin tessera-x11
+./target/release/tessera-x11
+```
 
-The scripts use a pinned upstream release, do not install system packages, and do not require root. Build may download Cargo dependencies. The current upstream headless CLI still compiles GUI dependencies; it is not a GUI-free build.
+From a text console, use `startx "$PWD/target/release/tessera-x11" -- :0 -nolisten tcp`. The GUI requires the X11 runtime and a functioning X server.
 
-## Scope
+See [native documentation](hurd-native/README.md) and [GUI validation](docs/hurd-engineering/04-x11-gui.md). The original scaffold scripts are retained for historical upstream feasibility investigation; they are not needed to build this independent native implementation.
 
-Native toolchain and engine feasibility first, then a GUI-free CLI if necessary, followed by graphical integration and Debian packaging. Keep portable changes upstream where practical; do not duplicate the canonical source tree.
+## Status
 
-License: MIT. Contact: james@amiga-fan.net. Initial scaffold AI-assisted; compatibility claims require recorded native test evidence.
+31 engine/CLI tests passed natively in the previous milestone and on the host after GUI integration. Native GUI compiled, launched and exercised by the maintainer: animation, keyboard operation, mouse cell editing. Emulated mouse movement remains imperfect. No full TesseraGrid feature parity, stable release or Debian package is claimed.
+
+MIT license. Contact: james@amiga-fan.net.
