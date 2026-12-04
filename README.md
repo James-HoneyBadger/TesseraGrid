@@ -4,13 +4,13 @@
 
 [![Release](https://img.shields.io/github/v/release/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd?include_prereleases&label=release)](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Download — v0.2.0 (experimental)
+## Download — v0.3.0 (experimental)
 
 Released December 4, 2026. A native GNU/Hurd application adapted from [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid), not a Linux compatibility layer.
 
-- [Download the hurd-i386 Debian package](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.2.0/tesseragrid-hurd_0.2.0_hurd-i386.deb)
-- [SHA-256 checksums](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.2.0/SHA256SUMS)
-- [Release notes](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/tag/v0.2.0)
+- [Download the hurd-i386 Debian package](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.3.0/tesseragrid-hurd_0.3.0_hurd-i386.deb)
+- [SHA-256 checksums](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.3.0/SHA256SUMS)
+- [Release notes](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/tag/v0.3.0)
 
 ## Installation
 
@@ -18,7 +18,7 @@ Download both files to the same directory. Verify the package before installing 
 
 ```sh
 sha256sum -c SHA256SUMS
-dpkg -i tesseragrid-hurd_0.2.0_hurd-i386.deb
+dpkg -i tesseragrid-hurd_0.3.0_hurd-i386.deb
 ```
 
 Run `tessera-x11` inside an X11 session or `tesseragrid-hurd` for the command-line interface.
@@ -29,6 +29,7 @@ Run `tessera-x11` inside an X11 session or `tesseragrid-hurd` for the command-li
 - Lightweight native X11 graphical interface with batched drawing
 - Six selectable cellular automaton rules (U), three boundary modes (B), and five built-in patterns (G)
 - Keyboard controls, animation, mouse cell editing, CLI and RLE support
+- Resizable viewport, adjustable grid dimensions, editable RLE paths
 
 ## Build from source
 

@@ -276,10 +276,10 @@ impl Ui {
             if x < cols && y < rows && x < a.grid.width() && y < a.grid.height() {
                 let px = LEFT + x as i32 * z;
                 let py = TOP + y as i32 * z;
-                self.rect(self.ink, px, py, z as u32, 2);
-                self.rect(self.ink, px, py, 2, z as u32);
-                self.rect(self.ink, px + z - 2, py, 2, z as u32);
-                self.rect(self.ink, px, py + z - 2, z as u32, 2);
+                self.rect(self.button, px, py, z as u32, 1);
+                self.rect(self.button, px, py, 1, z as u32);
+                self.rect(self.button, px + z - 1, py, 1, z as u32);
+                self.rect(self.button, px, py + z - 1, z as u32, 1);
             }
         }
         self.text(
@@ -430,6 +430,7 @@ impl App {
         self.dialog = Some((action, value));
     }
     fn pointer(&mut self, x: i32, y: i32, button: u32) {
+        self.cursor = None;
         if self.dialog.is_some() {
             return;
         }
@@ -457,7 +458,6 @@ impl App {
             let (cols, rows) = self.visible_cells();
             if cx < self.grid.width().min(cols) && cy < self.grid.height().min(rows) {
                 self.running = false;
-                self.cursor = Some((cx, cy));
                 let _ = self.grid.set(cx, cy, button == 1);
             }
         }
@@ -592,7 +592,7 @@ fn run() -> Result<(), String> {
             .nth(1)
             .unwrap_or_else(|| "tessera.rle".into()),
         status: "Arrows move cursor | Enter toggle cell | L load | S save | Q quit".into(),
-        cursor: Some((30, 18)),
+        cursor: None,
         pattern: 0,
         dialog: None,
     };
@@ -623,7 +623,7 @@ fn run() -> Result<(), String> {
             }
         };
         let w = XCreateSimpleWindow(d, XRootWindow(d, s), 30, 30, WIDTH, HEIGHT, 1, ink, bg);
-        let title = CString::new("TesseraGrid 0.3.0-dev - GNU/Hurd").unwrap();
+        let title = CString::new("TesseraGrid 0.3.0 - GNU/Hurd").unwrap();
         XStoreName(d, w, title.as_ptr());
         let mut close = XInternAtom(d, b"WM_DELETE_WINDOW\0".as_ptr().cast(), 0);
         XSetWMProtocols(d, w, &mut close, 1);
