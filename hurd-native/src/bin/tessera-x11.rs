@@ -505,6 +505,7 @@ impl App {
                         grid.set(x, y, true)?;
                     }
                     self.grid = grid;
+                    self.clamp_cursor();
                     if let Some(r) = p.rule {
                         self.rule = r;
                     }
@@ -548,10 +549,16 @@ impl App {
             12 => {
                 self.pattern = (self.pattern + 1) % PATTERNS.len();
                 self.running = false;
-                self.grid.clear();
                 let (name, cells) = PATTERNS[self.pattern];
-                let x = self.grid.width() / 2;
-                let y = self.grid.height() / 2;
+                let pw = cells.iter().map(|c| c.0 + 1).max().unwrap_or(0);
+                let ph = cells.iter().map(|c| c.1 + 1).max().unwrap_or(0);
+                if pw > self.grid.width() || ph > self.grid.height() {
+                    self.status = format!("Pattern {name} does not fit grid");
+                    return;
+                }
+                self.grid.clear();
+                let x = (self.grid.width() - pw) / 2;
+                let y = (self.grid.height() - ph) / 2;
                 for &(dx, dy) in cells {
                     let _ = self.grid.set(x + dx, y + dy, true);
                 }
