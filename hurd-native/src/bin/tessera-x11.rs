@@ -224,15 +224,17 @@ impl Ui {
             18,
             76,
             &format!(
-                "{} | {} | generation {} | population {} | {} ms",
+                "{} | {} | {}x{} | gen {} | pop {} | {} ms",
                 a.rule,
                 a.boundary.name(),
+                a.grid.width(),
+                a.grid.height(),
                 a.grid.generation,
                 a.grid.population(),
                 a.delay
             ),
         );
-        for (i, label) in ["Rule [U]", "Boundary [B]", "Pattern [G]"]
+        for (i, label) in ["Rule [U]", "Boundary [B]", "Pattern [G]", "Grid [H]"]
             .iter()
             .enumerate()
         {
@@ -240,7 +242,7 @@ impl Ui {
             self.rect(self.button, x, 82, 145, 21);
             self.text(x + 5, 97, label);
         }
-        self.text(478, 97, PATTERNS[a.pattern].0);
+        self.text(623, 97, PATTERNS[a.pattern].0);
         let z = a.zoom;
         let (cols, rows) = a.visible_cells();
         let mut dead = Vec::new();
@@ -286,6 +288,28 @@ impl Ui {
             "Space play | N step | C clear | R random | F/D speed | +/- zoom",
         );
         self.text(18, a.height - 7, &a.status);
+        if let Some((action, value)) = &a.dialog {
+            let w = (a.width - 36).clamp(1, 680);
+            self.rect(self.ink, LEFT, 112, w as u32, 88);
+            self.rect(self.bg, LEFT + 2, 114, (w - 4).max(1) as u32, 84);
+            self.text(
+                26,
+                132,
+                match action {
+                    8 => "Open RLE path",
+                    9 => "Save RLE path (no overwrite)",
+                    _ => "Grid dimensions: WIDTHxHEIGHT (shrinking discards edge cells)",
+                },
+            );
+            self.rect(self.grid, 26, 140, (w - 20).max(1) as u32, 24);
+            let display: String = value
+                .chars()
+                .map(|c| if c.is_ascii() { c } else { '?' })
+                .collect();
+            let tail = display.len().saturating_sub(((w - 28).max(6) / 6) as usize);
+            self.text(30, 156, &display[tail..]);
+            self.text(26, 184, "Enter: confirm | Escape: cancel | Backspace: edit");
+        }
         unsafe {
             XFlush(self.d);
         }
@@ -320,6 +344,7 @@ struct App {
     status: String,
     cursor: Option<(usize, usize)>,
     pattern: usize,
+    dialog: Option<(i32, String)>,
 }
 impl App {
     fn grid_width(&self) -> i32 {
@@ -345,14 +370,80 @@ impl App {
             _ => None,
         };
     }
+    fn begin_action(&mut self, action: i32) {
+        if matches!(action, 8 | 9 | 13) {
+            self.running = false;
+            self.dialog = Some((
+                action,
+                if action == 13 {
+                    format!("{}x{}", self.grid.width(), self.grid.height())
+                } else {
+                    self.path.clone()
+                },
+            ));
+        } else {
+            self.action(action);
+        }
+    }
+    fn resize_grid(&mut self, value: &str) -> Result<(), String> {
+        let (w, h) = parse_dimensions(value)?;
+        let mut grid = Grid::new(w, h)?;
+        for y in 0..h.min(self.grid.height()) {
+            for x in 0..w.min(self.grid.width()) {
+                grid.set(x, y, self.grid.alive(x, y))?;
+            }
+        }
+        grid.generation = self.grid.generation;
+        self.grid = grid;
+        self.clamp_cursor();
+        Ok(())
+    }
+    fn dialog_key(&mut self, key: W) {
+        let Some((action, mut value)) = self.dialog.take() else {
+            return;
+        };
+        match key {
+            0xff1b => {
+                self.status = "Cancelled".into();
+                return;
+            }
+            0xff0d => {
+                if action == 13 {
+                    self.status = match self.resize_grid(&value) {
+                        Ok(()) => format!("Grid resized to {}", value),
+                        Err(e) => e,
+                    };
+                } else if !value.trim().is_empty() {
+                    self.path = value;
+                    self.action(action);
+                } else {
+                    self.status = "Path cannot be empty".into();
+                }
+                return;
+            }
+            0xff08 => {
+                value.pop();
+            }
+            0x20..=0x7e if value.len() < 1024 => value.push(key as u8 as char),
+            _ => {}
+        }
+        self.dialog = Some((action, value));
+    }
     fn pointer(&mut self, x: i32, y: i32, button: u32) {
+        if self.dialog.is_some() {
+            return;
+        }
         if button == 1 && (34..59).contains(&y) && x >= 18 && (x - 18) % 73 < 68 {
             let i = (x - 18) / 73;
             if i < 10 {
-                self.action(i);
+                self.begin_action(i);
             }
-        } else if button == 1 && (82..103).contains(&y) && (18..468).contains(&x) {
-            self.action(10 + (x - 18) / 150);
+        } else if button == 1
+            && (82..103).contains(&y)
+            && (18..618).contains(&x)
+            && (x - 18) % 150 < 145
+        {
+            self.begin_action(10 + (x - 18) / 150);
         } else if x >= LEFT
             && y >= TOP
             && y < TOP + self.grid_height()
@@ -470,6 +561,15 @@ impl App {
         }
     }
 }
+fn parse_dimensions(value: &str) -> Result<(usize, usize), String> {
+    let (w, h) = value.trim().split_once('x').ok_or("Use WIDTHxHEIGHT")?;
+    let w: usize = w.trim().parse().map_err(|_| "Invalid width")?;
+    let h: usize = h.trim().parse().map_err(|_| "Invalid height")?;
+    if !(1..=256).contains(&w) || !(1..=256).contains(&h) {
+        return Err("Grid dimensions must be 1..256".into());
+    }
+    Ok((w, h))
+}
 fn run() -> Result<(), String> {
     let mut a = App {
         grid: Grid::new(60, 36)?,
@@ -487,6 +587,7 @@ fn run() -> Result<(), String> {
         status: "Arrows move cursor | Enter toggle cell | L load | S save | Q quit".into(),
         cursor: Some((30, 18)),
         pattern: 0,
+        dialog: None,
     };
     for (x, y) in [(30, 16), (31, 17), (29, 18), (30, 18), (31, 18)] {
         a.grid.set(x, y, true)?;
@@ -543,6 +644,13 @@ fn run() -> Result<(), String> {
                 match e.kind {
                     2 => {
                         let k = XLookupKeysym(&mut *e.key, 0);
+                        if a.dialog.is_some() {
+                            let shift = e.key.state & 1 != 0;
+                            let symbol = XLookupKeysym(&mut *e.key, if shift { 1 } else { 0 });
+                            a.dialog_key(symbol);
+                            dirty = true;
+                            continue;
+                        }
                         match k {
                             0x71 | 0xff1b => break 'outer,
                             0x20 => a.action(0),
@@ -553,8 +661,9 @@ fn run() -> Result<(), String> {
                             0x66 => a.action(5),
                             0x2d | 0xffad => a.action(6),
                             0x3d | 0x2b | 0xffab => a.action(7),
-                            0x6c => a.action(8),
-                            0x73 => a.action(9),
+                            0x6c => a.begin_action(8),
+                            0x73 => a.begin_action(9),
+                            0x68 => a.begin_action(13),
                             0x75 => a.action(10),
                             0x62 => a.action(11),
                             0x67 => a.action(12),
