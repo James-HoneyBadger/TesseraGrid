@@ -104,17 +104,7 @@ extern "C" {
     ) -> c_int;
     fn XDrawString(d: D, w: W, g: GC, x: c_int, y: c_int, s: *const c_char, n: c_int) -> c_int;
     fn XPending(d: D) -> c_int;
-    fn XQueryPointer(
-        d: D,
-        w: W,
-        root: *mut W,
-        child: *mut W,
-        rx: *mut c_int,
-        ry: *mut c_int,
-        x: *mut c_int,
-        y: *mut c_int,
-        mask: *mut c_uint,
-    ) -> c_int;
+    fn XFillRectangles(d: D, w: W, g: GC, rects: *const Rect, n: c_int) -> c_int;
     fn XSetInputFocus(d: D, w: W, revert: c_int, time: W) -> c_int;
     fn XNextEvent(d: D, e: *mut Event) -> c_int;
     fn XLookupKeysym(e: *mut KeyEvent, index: c_int) -> W;
@@ -124,6 +114,13 @@ extern "C" {
     fn XFreeGC(d: D, g: GC) -> c_int;
     fn XDestroyWindow(d: D, w: W) -> c_int;
     fn XCloseDisplay(d: D) -> c_int;
+}
+#[repr(C)]
+struct Rect {
+    x: i16,
+    y: i16,
+    width: u16,
+    height: u16,
 }
 #[repr(C)]
 #[derive(Default)]
@@ -137,7 +134,8 @@ struct Color {
 }
 const WIDTH: u32 = 760;
 const HEIGHT: u32 = 560;
-const TOP: i32 = 86;
+const TOP: i32 = 108;
+const GRID_H: i32 = 414;
 const LEFT: i32 = 18;
 fn color(d: D, map: W, s: &str) -> Result<W, String> {
     let name = CString::new(s).map_err(|e| e.to_string())?;
@@ -217,22 +215,43 @@ impl Ui {
                 a.delay
             ),
         );
+        for (i, label) in ["Rule [U]", "Boundary [B]", "Pattern [G]"]
+            .iter()
+            .enumerate()
+        {
+            let x = 18 + i as i32 * 150;
+            self.rect(self.button, x, 82, 145, 21);
+            self.text(x + 5, 97, label);
+        }
+        self.text(478, 97, PATTERNS[a.pattern].0);
         let z = a.zoom;
         let cols = (724 / z) as usize;
-        let rows = (440 / z) as usize;
+        let rows = (GRID_H / z) as usize;
+        let mut dead = Vec::new();
+        let mut live = Vec::new();
         for y in 0..a.grid.height().min(rows) {
             for x in 0..a.grid.width().min(cols) {
-                self.rect(
-                    if a.grid.alive(x, y) {
-                        self.live
-                    } else {
-                        self.grid
-                    },
-                    LEFT + x as i32 * z,
-                    TOP + y as i32 * z,
-                    (z - 1) as u32,
-                    (z - 1) as u32,
-                );
+                let r = Rect {
+                    x: (LEFT + x as i32 * z) as i16,
+                    y: (TOP + y as i32 * z) as i16,
+                    width: (z - 1) as u16,
+                    height: (z - 1) as u16,
+                };
+                if a.grid.alive(x, y) {
+                    live.push(r)
+                } else {
+                    dead.push(r)
+                }
+            }
+        }
+        for (pixel, rects) in [(self.grid, dead), (self.live, live)] {
+            unsafe {
+                XSetForeground(self.d, self.g, pixel);
+            }
+            for chunk in rects.chunks(2048) {
+                unsafe {
+                    XFillRectangles(self.d, self.w, self.g, chunk.as_ptr(), chunk.len() as c_int);
+                }
             }
         }
         if let Some((x, y)) = a.cursor {
@@ -256,6 +275,21 @@ impl Ui {
         }
     }
 }
+const RULES: [&str; 6] = [
+    "B3/S23",
+    "B36/S23",
+    "B2/S",
+    "B3678/S34678",
+    "B3/S12345",
+    "B36/S125",
+];
+const PATTERNS: [(&str, &[(usize, usize)]); 5] = [
+    ("Glider", &[(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]),
+    ("Block", &[(0, 0), (1, 0), (0, 1), (1, 1)]),
+    ("Blinker", &[(0, 0), (1, 0), (2, 0)]),
+    ("Toad", &[(1, 0), (2, 0), (3, 0), (0, 1), (1, 1), (2, 1)]),
+    ("R-pentomino", &[(1, 0), (2, 0), (0, 1), (1, 1), (1, 2)]),
+];
 struct App {
     grid: Grid,
     rule: Rule,
@@ -267,6 +301,7 @@ struct App {
     path: String,
     status: String,
     cursor: Option<(usize, usize)>,
+    pattern: usize,
 }
 impl App {
     fn pointer(&mut self, x: i32, y: i32, button: u32) {
@@ -275,9 +310,11 @@ impl App {
             if i < 10 {
                 self.action(i);
             }
+        } else if button == 1 && (82..103).contains(&y) && (18..468).contains(&x) {
+            self.action(10 + (x - 18) / 150);
         } else if x >= LEFT
             && y >= TOP
-            && y < TOP + 440
+            && y < TOP + GRID_H
             && x < LEFT + 724
             && (button == 1 || button == 3)
         {
@@ -359,6 +396,34 @@ impl App {
                     Err(e) => format!("Save: {e} (existing files never overwritten)"),
                 };
             }
+            10 => {
+                let current = RULES
+                    .iter()
+                    .position(|r| Rule::parse(r).ok() == Some(self.rule));
+                self.rule = Rule::parse(RULES[current.map_or(0, |i| (i + 1) % RULES.len())])
+                    .expect("built-in rule");
+                self.status = format!("Rule: {}", self.rule);
+            }
+            11 => {
+                self.boundary = match self.boundary {
+                    Boundary::Wrap => Boundary::Fixed,
+                    Boundary::Fixed => Boundary::Reflect,
+                    Boundary::Reflect => Boundary::Wrap,
+                };
+                self.status = format!("Boundary: {}", self.boundary.name());
+            }
+            12 => {
+                self.pattern = (self.pattern + 1) % PATTERNS.len();
+                self.running = false;
+                self.grid.clear();
+                let (name, cells) = PATTERNS[self.pattern];
+                let x = self.grid.width() / 2;
+                let y = self.grid.height() / 2;
+                for &(dx, dy) in cells {
+                    let _ = self.grid.set(x + dx, y + dy, true);
+                }
+                self.status = format!("Loaded built-in pattern: {name}");
+            }
             _ => {}
         }
     }
@@ -377,6 +442,7 @@ fn run() -> Result<(), String> {
             .unwrap_or_else(|| "tessera.rle".into()),
         status: "Arrows move cursor | Enter toggle cell | L load | S save | Q quit".into(),
         cursor: Some((30, 18)),
+        pattern: 0,
     };
     for (x, y) in [(30, 16), (31, 17), (29, 18), (30, 18), (31, 18)] {
         a.grid.set(x, y, true)?;
@@ -405,7 +471,7 @@ fn run() -> Result<(), String> {
             }
         };
         let w = XCreateSimpleWindow(d, XRootWindow(d, s), 30, 30, WIDTH, HEIGHT, 1, ink, bg);
-        let title = CString::new("TesseraGrid - GNU/Hurd").unwrap();
+        let title = CString::new("TesseraGrid 0.2.0 - GNU/Hurd").unwrap();
         XStoreName(d, w, title.as_ptr());
         let mut close = XInternAtom(d, b"WM_DELETE_WINDOW\0".as_ptr().cast(), 0);
         XSetWMProtocols(d, w, &mut close, 1);
@@ -426,8 +492,6 @@ fn run() -> Result<(), String> {
         let mut last = Instant::now();
         let mut dirty = true;
         let mut destroyed = false;
-        let mut pointer_mask = 0u32;
-        let mut event_buttons = false;
         'outer: loop {
             while XPending(d) > 0 {
                 let mut e = Event { pad: [0; 24] };
@@ -447,6 +511,9 @@ fn run() -> Result<(), String> {
                             0x3d | 0x2b | 0xffab => a.action(7),
                             0x6c => a.action(8),
                             0x73 => a.action(9),
+                            0x75 => a.action(10),
+                            0x62 => a.action(11),
+                            0x67 => a.action(12),
                             0xff51..=0xff54 => {
                                 let (x, y) = a.cursor.unwrap_or((0, 0));
                                 let maxx = a
@@ -457,7 +524,7 @@ fn run() -> Result<(), String> {
                                 let maxy = a
                                     .grid
                                     .height()
-                                    .min((440 / a.zoom) as usize)
+                                    .min((GRID_H / a.zoom) as usize)
                                     .saturating_sub(1);
                                 a.cursor = Some(match k {
                                     0xff51 => (x.saturating_sub(1), y.min(maxy)),
@@ -479,8 +546,6 @@ fn run() -> Result<(), String> {
                     }
                     4 => {
                         let b = &*e.button;
-                        event_buttons = true;
-                        eprintln!("X11 button {} at {},{}", b.button, b.x, b.y);
                         a.pointer(b.x, b.y, b.button);
                         dirty = true;
                     }
@@ -501,25 +566,6 @@ fn run() -> Result<(), String> {
                     _ => {}
                 }
             }
-            // Poll core pointer as a fallback if the Hurd X server fails to deliver button events.
-            let (mut root, mut child, mut rx, mut ry, mut px, mut py, mut mask) =
-                (0, 0, 0, 0, 0, 0, 0);
-            if XQueryPointer(
-                d, w, &mut root, &mut child, &mut rx, &mut ry, &mut px, &mut py, &mut mask,
-            ) != 0
-            {
-                let pressed = mask & !pointer_mask;
-                if !event_buttons {
-                    for (bit, button) in [(1 << 8, 1), (1 << 10, 3)] {
-                        if pressed & bit != 0 {
-                            eprintln!("X11 polled button {button} at {px},{py}");
-                            a.pointer(px, py, button);
-                            dirty = true;
-                        }
-                    }
-                }
-                pointer_mask = mask;
-            }
             if a.running && last.elapsed() >= Duration::from_millis(a.delay) {
                 a.grid.step(a.rule, a.boundary);
                 last = Instant::now();
@@ -529,7 +575,7 @@ fn run() -> Result<(), String> {
                 ui.draw(&a);
                 dirty = false;
             }
-            std::thread::sleep(Duration::from_millis(15));
+            std::thread::sleep(Duration::from_millis(20));
         }
         XFreeGC(d, g);
         if !destroyed {

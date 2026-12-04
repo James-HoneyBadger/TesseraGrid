@@ -12,3 +12,6 @@ Document the independent port, Rust 1.85 requirement, Hurd-specific limitations,
 
 ## 2026-12-04
 Maintainer accepted native GUI testing. Preserve the experimental implementation in the dedicated Hurd repository, retaining its original history. Do not push to upstream TesseraGrid. No stable release or Debian package is claimed.
+
+## 0.2.0 experimental validation
+Native hurd-i386 package built (251724 bytes), installed using dpkg, CLI smoke generation=10 population=5, 31 native tests passed, installed X11 window verified and visually accepted. dpkg-shlibdeps reported loader diversion warnings; resolved dependencies worked on the tested guest. No official Debian archive submission or full hardware certification.
