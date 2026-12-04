@@ -2,11 +2,10 @@
 
 *Honey Badger Universe LLC*
 
-A planned native cellular automata application for PicoCalc running Pico/OS,
+A native development-stage cellular automata application for PicoCalc running Pico/OS,
 inspired by [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid).
 
-**Status: planning and engineering setup. No working firmware or hardware
-qualification is claimed.**
+**Status: first native MAPP candidate built; host engine and SDK simulator verified. Physical PicoCalc qualification pending.**
 
 The first independently maintained Honey Badger application project targeting
 Pico/OS. Targets: Raspberry Pi Pico (RP2040), Pico 2 (RP2350),
@@ -15,11 +14,12 @@ controls are design requirements. Wi-Fi is not required.
 
 ## Development
 
-Slackware AMD64 is the initial development host. Start with the
+The current development checkout is on macOS; Linux is also an intended host. Start with the
 [implementation kickoff](docs/ai-prompts/00-KICKOFF.md) and
 [phased prompts](docs/ai-prompts/README.md). See [progress](PROGRESS.md).
-A separately installable MAPP is preferred if the SDK permits it; the
-integration decision is still open.
+Build the standalone application with `make PICOOS=/path/to/PicoOS`. Run `make sim` for the host simulator. The candidate is `build/tessera.mapp`, intended for Pico/OS 3.x. No firmware modifications are needed. Hardware validation remains pending.
+
+![Host SDK simulator, not hardware](docs/screenshots/host-simulator.png)
 
 ## Related projects
 
