@@ -1,38 +1,31 @@
-# TesseraGrid — Debian GNU/Hurd
+# TesseraGrid for Debian GNU/Hurd
 
-**Honey Badger Universe LLC** · Native Rust cellular automata simulator for Debian GNU/Hurd (i386).
+A little port of [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid) to GNU/Hurd. I thought it would be fun to see how much of it I could get running there.
 
-[![Release](https://img.shields.io/github/v/release/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd?include_prereleases&label=release)](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+This version uses Rust and a simple X11 interface. It runs natively on Hurd, without a Linux compatibility layer.
 
-## Download — v0.2.0 (experimental)
+## Download
 
-Released December 4, 2026. A native GNU/Hurd application adapted from [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid), not a Linux compatibility layer.
+Version 0.2.0 (December 4, 2026) is still experimental.
 
-- [Download the hurd-i386 Debian package](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.2.0/tesseragrid-hurd_0.2.0_hurd-i386.deb)
+- [Debian package (hurd-i386)](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.2.0/tesseragrid-hurd_0.2.0_hurd-i386.deb)
 - [SHA-256 checksums](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.2.0/SHA256SUMS)
 - [Release notes](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/tag/v0.2.0)
 
-## Installation
-
-Download both files to the same directory. Verify the package before installing as root:
+Download the package and checksum file into the same directory. Check the download, then install as root:
 
 ```sh
 sha256sum -c SHA256SUMS
 dpkg -i tesseragrid-hurd_0.2.0_hurd-i386.deb
 ```
 
-Run `tessera-x11` inside an X11 session or `tesseragrid-hurd` for the command-line interface.
+Run `tessera-x11` under X11, or `tesseragrid-hurd` from the command line.
 
-## Features
+The GUI has six rules (U), three boundary modes (B), five built-in patterns (G), animation and mouse editing. The CLI supports RLE files.
 
-- Independent Rust engine with no external Rust crates
-- Lightweight native X11 graphical interface with batched drawing
-- Six selectable cellular automaton rules (U), three boundary modes (B), and five built-in patterns (G)
-- Keyboard controls, animation, mouse cell editing, CLI and RLE support
+## Building
 
-## Build from source
-
-Verified with Rust 1.85 and X.Org 1.21.1.16 on Debian GNU/Hurd i686.
+Tested with Rust 1.85 and X.Org 1.21.1.16 on Debian GNU/Hurd i686. No external Rust crates are needed.
 
 ```sh
 cd hurd-native
@@ -41,18 +34,16 @@ cargo build --release --locked --offline --features x11 --bin tessera-x11
 ./target/release/tessera-x11
 ```
 
-From a text console, use `startx "$PWD/target/release/tessera-x11" -- :0 -nolisten tcp`. The GUI requires the X11 runtime and a functioning X server.
+From a text console, use `startx "$PWD/target/release/tessera-x11" -- :0 -nolisten tcp`. You'll need a working X server and the X11 runtime.
 
-On GNU/Hurd, `packaging/hurd/build-deb.sh` builds the Debian package using native Cargo and Debian tools.
+To build the Debian package on Hurd, use `packaging/hurd/build-deb.sh` from the repository. The [native README](hurd-native/README.md) has the controls and CLI options. [GUI test notes](docs/hurd-engineering/04-x11-gui.md) are also available. The older feasibility scripts aren't needed for this version.
 
-See the [native documentation](hurd-native/README.md) and [GUI validation notes](docs/hurd-engineering/04-x11-gui.md). Historical upstream feasibility scripts are not needed for this native implementation.
+## How it runs
 
-## Validation and limitations
+All 31 native tests passed. The package installs and the CLI runs. I've tried animation, keyboard controls and mouse editing in the GUI. Mouse input under QEMU is a bit sluggish, and not every new control has been thoroughly tested yet.
 
-All 31 native regression tests passed. Package installation and CLI smoke testing succeeded. The GUI was launched and visually accepted by the maintainer; animation, keyboard operation and mouse cell editing were exercised during development. QEMU pointer behavior remains imperfect, and individual new GUI controls have not been exhaustively tested. Full upstream feature parity is not claimed. This is an experimental release and is not an official Debian archive package.
+There's still quite a bit missing compared with the original TesseraGrid. This isn't an official Debian package.
 
-## License and contact
+MIT license. See [LICENSE](LICENSE).
 
-MIT — see [LICENSE](LICENSE).
-
-**Honey Badger Universe LLC** · james@amiga-fan.net
+Honey Badger Universe LLC — james@amiga-fan.net
