@@ -57,9 +57,26 @@ struct ClientEvent {
     data: [c_long; 5],
 }
 #[repr(C)]
+struct ConfigureEvent {
+    kind: c_int,
+    serial: c_ulong,
+    send: c_int,
+    display: D,
+    event: W,
+    window: W,
+    x: c_int,
+    y: c_int,
+    width: c_int,
+    height: c_int,
+    border_width: c_int,
+    above: W,
+    override_redirect: c_int,
+}
+#[repr(C)]
 union Event {
     kind: c_int,
     pad: [c_long; 24],
+    configure: std::mem::ManuallyDrop<ConfigureEvent>,
     key: std::mem::ManuallyDrop<KeyEvent>,
     button: std::mem::ManuallyDrop<ButtonEvent>,
     client: std::mem::ManuallyDrop<ClientEvent>,
@@ -135,7 +152,7 @@ struct Color {
 const WIDTH: u32 = 760;
 const HEIGHT: u32 = 560;
 const TOP: i32 = 108;
-const GRID_H: i32 = 414;
+
 const LEFT: i32 = 18;
 fn color(d: D, map: W, s: &str) -> Result<W, String> {
     let name = CString::new(s).map_err(|e| e.to_string())?;
@@ -178,7 +195,7 @@ impl Ui {
         }
     }
     fn draw(&self, a: &App) {
-        self.rect(self.bg, 0, 0, WIDTH, HEIGHT);
+        self.rect(self.bg, 0, 0, a.width as u32, a.height as u32);
         self.text(
             18,
             23,
@@ -225,8 +242,7 @@ impl Ui {
         }
         self.text(478, 97, PATTERNS[a.pattern].0);
         let z = a.zoom;
-        let cols = (724 / z) as usize;
-        let rows = (GRID_H / z) as usize;
+        let (cols, rows) = a.visible_cells();
         let mut dead = Vec::new();
         let mut live = Vec::new();
         for y in 0..a.grid.height().min(rows) {
@@ -266,10 +282,10 @@ impl Ui {
         }
         self.text(
             18,
-            539,
+            a.height - 21,
             "Space play | N step | C clear | R random | F/D speed | +/- zoom",
         );
-        self.text(18, 553, &a.status);
+        self.text(18, a.height - 7, &a.status);
         unsafe {
             XFlush(self.d);
         }
@@ -292,6 +308,8 @@ const PATTERNS: [(&str, &[(usize, usize)]); 5] = [
 ];
 struct App {
     grid: Grid,
+    width: i32,
+    height: i32,
     rule: Rule,
     boundary: Boundary,
     running: bool,
@@ -304,6 +322,29 @@ struct App {
     pattern: usize,
 }
 impl App {
+    fn grid_width(&self) -> i32 {
+        (self.width - 2 * LEFT).max(0)
+    }
+    fn grid_height(&self) -> i32 {
+        (self.height - TOP - 38).max(0)
+    }
+    fn visible_cells(&self) -> (usize, usize) {
+        (
+            (self.grid_width() / self.zoom) as usize,
+            (self.grid_height() / self.zoom) as usize,
+        )
+    }
+    fn clamp_cursor(&mut self) {
+        let (cols, rows) = self.visible_cells();
+        self.cursor = match (
+            self.cursor,
+            cols.min(self.grid.width()),
+            rows.min(self.grid.height()),
+        ) {
+            (Some((x, y)), c, r) if c > 0 && r > 0 => Some((x.min(c - 1), y.min(r - 1))),
+            _ => None,
+        };
+    }
     fn pointer(&mut self, x: i32, y: i32, button: u32) {
         if button == 1 && (34..59).contains(&y) && x >= 18 && (x - 18) % 73 < 68 {
             let i = (x - 18) / 73;
@@ -314,15 +355,16 @@ impl App {
             self.action(10 + (x - 18) / 150);
         } else if x >= LEFT
             && y >= TOP
-            && y < TOP + GRID_H
-            && x < LEFT + 724
+            && y < TOP + self.grid_height()
+            && x < LEFT + self.grid_width()
             && (button == 1 || button == 3)
         {
             let (cx, cy) = (
                 ((x - LEFT) / self.zoom) as usize,
                 ((y - TOP) / self.zoom) as usize,
             );
-            if cx < self.grid.width() && cy < self.grid.height() {
+            let (cols, rows) = self.visible_cells();
+            if cx < self.grid.width().min(cols) && cy < self.grid.height().min(rows) {
                 self.running = false;
                 self.cursor = Some((cx, cy));
                 let _ = self.grid.set(cx, cy, button == 1);
@@ -431,6 +473,8 @@ impl App {
 fn run() -> Result<(), String> {
     let mut a = App {
         grid: Grid::new(60, 36)?,
+        width: WIDTH as i32,
+        height: HEIGHT as i32,
         rule: Rule::default(),
         boundary: Boundary::Wrap,
         running: false,
@@ -471,7 +515,7 @@ fn run() -> Result<(), String> {
             }
         };
         let w = XCreateSimpleWindow(d, XRootWindow(d, s), 30, 30, WIDTH, HEIGHT, 1, ink, bg);
-        let title = CString::new("TesseraGrid 0.2.0 - GNU/Hurd").unwrap();
+        let title = CString::new("TesseraGrid 0.3.0-dev - GNU/Hurd").unwrap();
         XStoreName(d, w, title.as_ptr());
         let mut close = XInternAtom(d, b"WM_DELETE_WINDOW\0".as_ptr().cast(), 0);
         XSetWMProtocols(d, w, &mut close, 1);
@@ -516,16 +560,10 @@ fn run() -> Result<(), String> {
                             0x67 => a.action(12),
                             0xff51..=0xff54 => {
                                 let (x, y) = a.cursor.unwrap_or((0, 0));
-                                let maxx = a
-                                    .grid
-                                    .width()
-                                    .min((724 / a.zoom) as usize)
-                                    .saturating_sub(1);
-                                let maxy = a
-                                    .grid
-                                    .height()
-                                    .min((GRID_H / a.zoom) as usize)
-                                    .saturating_sub(1);
+                                let maxx =
+                                    a.grid.width().min(a.visible_cells().0).saturating_sub(1);
+                                let maxy =
+                                    a.grid.height().min(a.visible_cells().1).saturating_sub(1);
                                 a.cursor = Some(match k {
                                     0xff51 => (x.saturating_sub(1), y.min(maxy)),
                                     0xff52 => (x.min(maxx), y.saturating_sub(1)),
@@ -549,7 +587,14 @@ fn run() -> Result<(), String> {
                         a.pointer(b.x, b.y, b.button);
                         dirty = true;
                     }
-                    12 | 22 => dirty = true,
+                    12 => dirty = true,
+                    22 => {
+                        a.width = e.configure.width.clamp(1, 32767);
+                        a.height = e.configure.height.clamp(1, 32767);
+                        a.clamp_cursor();
+                        dirty = true;
+                    }
+
                     19 => {
                         XSetInputFocus(d, w, 1, 0);
                         dirty = true;
@@ -572,6 +617,7 @@ fn run() -> Result<(), String> {
                 dirty = true;
             }
             if dirty {
+                a.clamp_cursor();
                 ui.draw(&a);
                 dirty = false;
             }
