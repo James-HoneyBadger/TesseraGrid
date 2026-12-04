@@ -23,14 +23,14 @@ tar --no-mac-metadata --no-xattrs -C hurd-native -cf - Cargo.toml Cargo.lock src
 ssh "${ssh_opts[@]}" "$host" "find '$guest' -type f -exec touch {} +"
 ssh "${ssh_opts[@]}" "$host" "set -eu
 cd '$guest'
-cargo test --locked --offline
-cargo build --locked --offline
+cargo test --locked --offline --features x11
+cargo build --locked --offline --features x11 --bins
 ls -l target/debug/tesseragrid-hurd
 file target/debug/tesseragrid-hurd
-cargo run --locked --offline -- --steps 10
-cargo run --locked --offline -- --seed 42 --width 16 --height 16 --steps 3 --boundary fixed
+cargo run --locked --offline --bin tesseragrid-hurd -- --steps 10
+cargo run --locked --offline --bin tesseragrid-hurd -- --seed 42 --width 16 --height 16 --steps 3 --boundary fixed
 printf '#N Glider\nx = 3, y = 3, rule = B3/S23\nbo\$2bo\$3o!\n' > glider.rle
-cargo run --locked --offline -- --rle glider.rle --steps 0 --export out.rle
+cargo run --locked --offline --bin tesseragrid-hurd -- --rle glider.rle --steps 0 --export out.rle
 cat out.rle
 "
 success=1
