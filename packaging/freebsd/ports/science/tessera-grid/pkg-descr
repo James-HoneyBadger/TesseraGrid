@@ -1,0 +1,4 @@
+TesseraGrid is a native cellular automaton simulator written in Rust.
+It includes interactive simulations, a pattern gallery, multiple automaton
+rules, analysis tools, and a headless command-line interface with image
+and animation export.

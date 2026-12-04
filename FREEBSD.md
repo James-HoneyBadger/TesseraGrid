@@ -1,5 +1,3 @@
-# TesseraGrid-FreeBSD
+# FreeBSD support
 
-A dedicated FreeBSD adaptation maintained by Honey Badger Universe LLC. The upstream project remains TesseraGrid; its history and license are preserved.
-
-See [FreeBSD development and validation](packaging/freebsd/README.md). The initial checkout is not yet validated on FreeBSD.
+Initial release: TesseraGrid 6.5.1 for FreeBSD 15.1 ARM64. See the [native build and qualification notes](packaging/freebsd/README.md). Other BSD platforms and architectures remain unqualified.
