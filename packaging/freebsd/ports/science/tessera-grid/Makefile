@@ -1,11 +1,10 @@
 PORTNAME=	tessera-grid
-DISTVERSIONPREFIX=	v
-DISTVERSION=	6.5.1
+DISTVERSION=	0.1.0
 CATEGORIES=	science
 
 MAINTAINER=	james@amiga-fan.net
 COMMENT=	Cellular automaton simulator with graphical and headless modes
-WWW=		https://github.com/James-HoneyBadger/TesseraGrid
+WWW=		https://github.com/James-HoneyBadger/TesseraGrid_BSD
 
 LICENSE=	MIT
 LICENSE_FILE=	${WRKSRC}/LICENSE
@@ -25,7 +24,8 @@ RUN_DEPENDS=	libxkbcommon.so:x11/libxkbcommon \
 USES=		cargo desktop-file-utils gl pkgconfig xorg
 USE_GITHUB=	yes
 GH_ACCOUNT=	James-HoneyBadger
-GH_PROJECT=	TesseraGrid
+GH_PROJECT=	TesseraGrid_BSD
+GH_TAGNAME=	b4511ceb9698c0c4c0b24c8a2a90c61c0b0f51b0
 USE_GL=		gl egl
 USE_XORG=	x11 xcursor xi xrandr
 

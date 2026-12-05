@@ -859,5 +859,5 @@ SHA256 (rust/crates/zvariant_derive-5.15.1.crate) = ef2672456ba1cb54b5eaec136e63
 SIZE (rust/crates/zvariant_derive-5.15.1.crate) = 11028
 SHA256 (rust/crates/zvariant_utils-4.2.0.crate) = bad0294361a320b694a328460dc73add56c306150f5cb6bfafc44446120008a3
 SIZE (rust/crates/zvariant_utils-4.2.0.crate) = 25869
-SHA256 (James-HoneyBadger-TesseraGrid-v6.5.1_GH0.tar.gz) = 8cc75fff89290be0993cd11128f91c115124d410325ad20cb48ce541b3bac67a
-SIZE (James-HoneyBadger-TesseraGrid-v6.5.1_GH0.tar.gz) = 1071732
+SHA256 (James-HoneyBadger-TesseraGrid_BSD-b4511ceb9698c0c4c0b24c8a2a90c61c0b0f51b0_GH0.tar.gz) = a9549474dc3bd4027a5da8cf4ab0ed3fd6fdb7f35723f94dbf1b4ceea0ccbea6
+SIZE (James-HoneyBadger-TesseraGrid_BSD-b4511ceb9698c0c4c0b24c8a2a90c61c0b0f51b0_GH0.tar.gz) = 3221454
