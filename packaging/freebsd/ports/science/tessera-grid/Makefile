@@ -36,7 +36,7 @@ CARGO_INSTALL=	yes
 PLIST_FILES=	bin/tessera \
 		share/applications/tessera-grid.desktop \
 		share/icons/hicolor/scalable/apps/tessera-grid.svg \
-		share/metainfo/tessera-grid.appdata.xml
+		share/metainfo/io.github.james_honeybadger.tessera-grid.metainfo.xml
 
 post-install:
 	${MKDIR} ${STAGEDIR}${PREFIX}/share/applications \
@@ -44,6 +44,7 @@ post-install:
 		${STAGEDIR}${PREFIX}/share/metainfo
 	${INSTALL_DATA} ${WRKSRC}/packaging/arch/tessera-grid.desktop ${STAGEDIR}${PREFIX}/share/applications/
 	${INSTALL_DATA} ${WRKSRC}/packaging/arch/tessera-grid.svg ${STAGEDIR}${PREFIX}/share/icons/hicolor/scalable/apps/
-	${INSTALL_DATA} ${WRKSRC}/packaging/arch/tessera-grid.appdata.xml ${STAGEDIR}${PREFIX}/share/metainfo/
+	${INSTALL_DATA} ${WRKSRC}/packaging/arch/tessera-grid.appdata.xml \
+		${STAGEDIR}${PREFIX}/share/metainfo/io.github.james_honeybadger.tessera-grid.metainfo.xml
 
 .include <bsd.port.mk>

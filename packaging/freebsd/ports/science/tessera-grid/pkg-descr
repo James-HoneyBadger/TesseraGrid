@@ -1,4 +1,10 @@
-TesseraGrid is a native cellular automaton simulator written in Rust.
-It includes interactive simulations, a pattern gallery, multiple automaton
-rules, analysis tools, and a headless command-line interface with image
-and animation export.
+TesseraGrid is a native cellular-automaton simulator written in Rust with the
+egui toolkit. It runs eleven classic and custom automata, including Conway's
+Game of Life, HighLife, hexagonal Life, elementary rules, Wireworld and
+Langton's Ant, together with a pattern gallery, seeded random soups, custom
+B/S rules, RLE interchange, PNG and GIF export, a timeline with cycle
+detection, and reproducible experiments.
+
+The graphical workspace offers 2D and isometric views, cell editing and
+analysis tools. A headless command-line interface exposes the same engine for
+scripted runs, CSV metrics and image export. Everything runs offline.
