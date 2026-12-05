@@ -1,0 +1,23 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/target": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "FreeBSD: inspect current build",
+        "type": "shell",
+        "command": "ssh -p 2223 -o BatchMode=yes -o StrictHostKeyChecking=yes root@127.0.0.1 'tail -20 /root/tessera-build-logs/build-0.1.0-aa96f30.log; tail -c 250 /root/tessera-build-logs/ports-tree.log; ps ax -o pid,comm | grep -E \"cargo|rustc|make|git\"; df -h /'",
+        "problemMatcher": []
+      }
+    ]
+  }
+}
