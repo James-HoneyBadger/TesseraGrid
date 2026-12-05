@@ -28,9 +28,25 @@ Only verified results are recorded; pending items say so explicitly.
 - Source snapshot on guest: `/root/tessera-0.1.0-aa96f30/tessera-grid-rs`.
   `Cargo.lock` SHA256 `e6e4909136181b0fdc6d5048a5e67865cf4abe177718cff92c3dc4bf3dc41818`
   matches the Mac checkout.
-- Release build still running at 2026-12-05 15:54 UTC (114 crates compiled,
-  no compiler or linker errors in the log so far).
-- Artifact, tests, formatting, lints: pending build completion.
+- Release build completed: `BUILD_EXIT=0` at 2026-12-05 17:06 UTC,
+  "Finished `release` profile [optimized] target(s) in 95m 36s"
+  (`cargo build --release --locked --jobs 1`, 259 crates, no errors).
+- Artifact: `/root/tessera-0.1.0-aa96f30/tessera-grid-rs/target/release/tessera`,
+  15,318,456 bytes, SHA256
+  `b133b1357edd932423b3ba9025283e03108b4c9609edcb25104bade0f8b62590`.
+- `file`: ELF 64-bit LSB pie executable, x86-64, FreeBSD 15.1, interpreter
+  `/libexec/ld-elf.so.1`, not stripped. The only `NEEDED` entries are base
+  libraries (`libc.so.7`, `libthr.so.3`, `libgcc_s.so.1`, `libm.so.5`); X11,
+  Wayland and GL are loaded at run time, matching the RUN_DEPENDS in the recipe.
+- `--version` prints `tessera 0.1.0`.
+- Headless CLI qualification (`run-cli-qa.sh`): PASS. All commands exited 0,
+  with two runs of the same seeded 80x60 HighLife simulation producing
+  byte-identical PNG, GIF and RLE files; the elementary sweep wrote 256 rows;
+  experiment save plus two replays produced identical CSV; out-of-range
+  `--width`/`--cell-size`, unknown boundary and `--divergence 0` were rejected
+  with exit 1; an unknown flag exited 2; a closed stdout pipe did not panic.
+- `cargo test --locked --jobs 1`, `cargo fmt --check` and Clippy: running
+  (started 2026-12-05 17:10 UTC); results pending.
 
 ## Gate 2 — Ports recipe qualification
 
