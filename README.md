@@ -2,30 +2,34 @@
 
 **Honey Badger Universe LLC — native cellular automata on FreeBSD.**
 
-TesseraGrid 6.5.1 brings the full Rust/egui simulation engine and graphical workspace to FreeBSD, without Linux compatibility emulation. The first independently distributed package targets FreeBSD 15.1 ARM64. It is not yet an official FreeBSD Ports package.
+TesseraGrid BSD 0.1.0, based on upstream TesseraGrid 6.5.1, brings the full Rust/egui simulation engine and graphical workspace to FreeBSD, without Linux compatibility emulation. The first independently distributed package targets FreeBSD 15.1 ARM64. It is not yet an official FreeBSD Ports package.
 
 ![Native simulation on FreeBSD XFCE](docs/screenshots/freebsd/simulation.png)
 
 ![Native isometric visualization on FreeBSD XFCE](docs/screenshots/freebsd/iso3d.png)
 
-## Install
+## Build from source
 
-Download the ARM64 `.pkg` and `SHA256SUMS` from the [BSD releases](https://github.com/James-HoneyBadger/TesseraGrid_BSD/releases). Verify the checksum with `sha256` and compare it to the published value. On the qualified platform, install with:
+The BSD port uses independent version numbers. Version 0.1.0 is the source baseline; a matching native package requires a fresh build and qualification. The earlier ARM64 binary retains its original 6.5.1 identity and is historical, not a 0.1.0 binary.
 
 ```sh
-sudo pkg add ./tessera-grid-6.5.1-freebsd15-aarch64.pkg
+cd tessera-grid-rs
+cargo build --locked --release
+./target/release/tessera --version
 ```
 
-Resolve required dependencies through the normal FreeBSD package repository if necessary. Launch `tessera` from an existing X11 desktop. The test environment used XFCE and Mesa software rendering.
+See [native build instructions](packaging/freebsd/README.md) for dependencies.
 
-## Verified on native FreeBSD
+## Historical qualification (upstream-based build)
 
 - FreeBSD 15.1-RELEASE-p8, aarch64, Rust 1.98.1.
 - Native release build, 234 passing tests, formatting and Clippy successful.
 - GUI startup, simulation, PNG/GIF export and saved simulation state exercised.
 - Native package installed; installed file integrity and dependency checks passed.
-- The application crate matches the upstream v6.5.1 source; the package was built from that upstream tag and tested separately from the dedicated development checkout.
+- The earlier package was built from upstream v6.5.1. These results do not constitute fresh qualification of the 0.1.0 build.
 
 See [qualification and build instructions](packaging/freebsd/README.md). AMD64 and other BSD variants are not yet qualified. The port recipe is provided for further review; no official Ports acceptance is claimed.
+
+Inherited Linux, macOS and Windows packaging files and upstream documentation are reference material, not BSD release targets.
 
 Upstream: [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid). MIT license. Contact: james@amiga-fan.net.

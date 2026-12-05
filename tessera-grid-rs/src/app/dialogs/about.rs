@@ -8,20 +8,22 @@ impl TesseraGridApp {
             return;
         }
         let mut open = true;
-        egui::Window::new("About Tessera Grid")
+        egui::Window::new("About TesseraGrid BSD")
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
             .show(ctx, |ui| {
-                ui.heading("Tessera Grid");
+                ui.heading("TesseraGrid BSD");
+                ui.label("Based on upstream TesseraGrid 6.5.1");
+                ui.label("Honey Badger Universe LLC");
                 ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
                 ui.label("A fast, native cellular-automaton simulator built with Rust and egui.");
                 ui.label("MIT licensed.");
                 ui.label(egui::RichText::new("Formerly LifeGrid").small().weak());
                 ui.hyperlink_to(
-                    "github.com/James-HoneyBadger/TesseraGrid",
-                    "https://github.com/James-HoneyBadger/TesseraGrid",
+                    "github.com/James-HoneyBadger/TesseraGrid_BSD",
+                    "https://github.com/James-HoneyBadger/TesseraGrid_BSD",
                 );
                 ui.separator();
                 ui.label(format!(

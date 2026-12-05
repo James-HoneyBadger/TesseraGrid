@@ -16,3 +16,7 @@ cargo clippy --locked
 Native qualification: build, tests, formatting and Clippy returned exit 0. Test groups: 186 + 27 + 21 = 234 passing, zero failures. GUI simulation, PNG/GIF export and state persistence were exercised. Package installation, `pkg check -s` and `pkg check -d` passed. Cargo.lock SHA256: 79bec961fbad2ece3da6656305ef0c53940b3bbdfdadc95b7e2fd9bd05786351.
 
 Port recipe: `ports/science/tessera-grid`. The recipe fetches upstream v6.5.1. Official Ports review, clean-room package QA, amd64 and other BSD targets remain outstanding. The archived initial scaffold is historical, not current guidance.
+
+## Version numbering
+
+BSD 0.1.0 is independent of upstream 6.5.1. The historical port recipe and validation results below/above describe the upstream-based package; do not label that binary 0.1.0. A matching BSD package must be rebuilt from the BSD source and requalified.

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Tessera Grid
+Name=TesseraGrid BSD
 GenericName=Cellular Automaton Simulator
 Comment=Native cellular-automaton simulator with pattern gallery and headless CLI
 Exec=tessera

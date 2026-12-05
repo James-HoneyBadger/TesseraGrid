@@ -3,7 +3,7 @@
   <id>io.github.james_honeybadger.tessera-grid</id>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
-  <name>Tessera Grid</name>
+  <name>TesseraGrid BSD</name>
   <summary>Native cellular-automaton simulator</summary>
 
   <description>
@@ -22,14 +22,14 @@
   </description>
 
   <launchable type="desktop-id">tessera-grid.desktop</launchable>
-  <url type="homepage">https://github.com/James-HoneyBadger/TesseraGrid</url>
-  <url type="bugtracker">https://github.com/James-HoneyBadger/TesseraGrid/issues</url>
+  <url type="homepage">https://github.com/James-HoneyBadger/TesseraGrid_BSD</url>
+  <url type="bugtracker">https://github.com/James-HoneyBadger/TesseraGrid_BSD/issues</url>
 
   <provides>
     <binary>tessera</binary>
   </provides>
 
   <releases>
-    <release version="6.5.0" date="2026-11-28" />
+    <release version="0.1.0" date="2026-12-04" />
   </releases>
 </component>
