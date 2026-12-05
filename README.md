@@ -72,7 +72,7 @@ drawing protocol. These do not replace physical VGA testing.
 ## Related projects
 
 - [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid)
-- [TesseraGridPico](https://github.com/James-HoneyBadger/TesseraGridPico)
+- [TesseraGrid Pico/OS](https://github.com/James-HoneyBadger/TesseraGrid_PicoOS)
 - [TesseraGrid BSD](https://github.com/James-HoneyBadger/TesseraGrid_BSD)
 - [TesseraGrid Debian GNU/Hurd](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd)
 
