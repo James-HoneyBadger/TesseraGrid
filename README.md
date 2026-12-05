@@ -1,0 +1,81 @@
+# TesseraGrid for GizmoOS
+
+A native W65C02 implementation of Conway's Game of Life for the RP6502
+running [GizmoOS](https://github.com/James-HoneyBadger/GizmoOS), with
+RP2350-based RIA and VGA boards. A small hobby project from Honey Badger
+Universe LLC.
+
+## Versions
+
+- **0.2.0** — 36 × 22 text-mode board; tested on physical Gizmo hardware.
+- **0.3.0 development** — the same board and rules using the native VGA
+  graphics service. Host-model tests pass; physical graphics testing
+  is pending. Uses changed-cell rectangles to limit display traffic.
+
+Both versions support Conway Life and HighLife, fixed or wrapping edges,
+single-step and continuous animation, cell editing, generation and
+population counters, and built-in patterns.
+
+## Build
+
+Requires LLVM-MOS (tested with 23.4.0), Python 3, and a GizmoOS checkout
+containing the graphics-capable SDK and package tool. The graphics firmware
+and SDK are in active development; the published GizmoOS main branch may
+not yet include all required changes.
+
+```sh
+export GIZMO_OS=/path/to/GizmoOS
+export LLVM_MOS_SDK=/path/to/llvm-mos
+./build.sh
+```
+
+Copy the desired binary from `build/APPS` to the APPS directory of your
+GizmoOS USB drive. After mounting it, use:
+
+```text
+run /APPS/TESSERA2.BIN
+run /APPS/TESSERA3.BIN
+```
+
+The graphical app requires a VGA firmware implementing graphics commands
+0x40–0x49 and acknowledged coprocessor requests. Use the text version on
+older firmware.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| W A S D | Move cursor |
+| Space | Edit cell and pause |
+| P | Play/pause |
+| N / Enter | Single step |
+| + / - | Adjust speed |
+| G / B / L / O / R | Glider / blinker / spaceship / pulsar / random |
+| C | Clear |
+| T | Toggle boundary |
+| H | Toggle Life / HighLife |
+| Q / Esc | Quit |
+
+## Tests
+
+With the same SDK checkout and its kernel already built:
+
+```sh
+python3 tests/tessera_test.py
+python3 tests/tessera_gfx_test.py
+```
+
+Tests run the native application through GizmoOS's host CPU/FAT model.
+The graphical test also checks rendered cell colors and the acknowledged
+drawing protocol. These do not replace physical VGA testing.
+
+## Related projects
+
+- [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid)
+- [TesseraGridPico](https://github.com/James-HoneyBadger/TesseraGridPico)
+- [TesseraGrid BSD](https://github.com/James-HoneyBadger/TesseraGrid_BSD)
+- [TesseraGrid Debian GNU/Hurd](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd)
+
+The implementation originated in GizmoOS's native application tree.
+This repository retains its GPLv3 license. Wireless interoperation,
+mouse and gamepad support are future work, not current features.
