@@ -25,7 +25,7 @@ USES=		cargo desktop-file-utils gl pkgconfig xorg
 USE_GITHUB=	yes
 GH_ACCOUNT=	James-HoneyBadger
 GH_PROJECT=	TesseraGrid_BSD
-GH_TAGNAME=	b4511ceb9698c0c4c0b24c8a2a90c61c0b0f51b0
+GH_TAGNAME=	127a4cb18fa063014bbccbc66f2a3c8a8b681ad5
 USE_GL=		gl egl
 USE_XORG=	x11 xcursor xi xrandr
 
