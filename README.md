@@ -29,6 +29,7 @@ integration decision is still open.
 
 ## License and standards
 
-New first-party work is GPL-3.0-only; preserve applicable third-party
-licenses and MIT attribution for reused desktop Tessera Grid code.
+First-party TesseraGrid Pico work is licensed under MIT. Preserve copyright
+notices for reused desktop Tessera Grid code. Pico/OS and other upstream
+material retain their own license terms.
 See [LICENSE](LICENSE), [HBSS](HBSS.md) and [community conduct](CODE_OF_CONDUCT.md).
