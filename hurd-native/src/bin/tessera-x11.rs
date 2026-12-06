@@ -3,6 +3,7 @@
 use std::{
     ffi::{c_char, c_int, c_long, c_uint, c_ulong, c_void, CString},
     ptr,
+    sync::atomic::{AtomicI32, Ordering},
     time::{Duration, Instant},
 };
 use tesseragrid_hurd::{rle::Pattern, Boundary, Grid, Rule};
@@ -131,6 +132,24 @@ extern "C" {
     fn XFreeGC(d: D, g: GC) -> c_int;
     fn XDestroyWindow(d: D, w: W) -> c_int;
     fn XCloseDisplay(d: D) -> c_int;
+    fn XCreatePixmap(d: D, drawable: W, width: c_uint, height: c_uint, depth: c_uint) -> W;
+    fn XFreePixmap(d: D, pixmap: W) -> c_int;
+    fn XCopyArea(
+        d: D,
+        src: W,
+        dest: W,
+        gc: GC,
+        src_x: c_int,
+        src_y: c_int,
+        width: c_uint,
+        height: c_uint,
+        dest_x: c_int,
+        dest_y: c_int,
+    ) -> c_int;
+    fn XDefaultDepth(d: D, screen: c_int) -> c_int;
+    fn XSetGraphicsExposures(d: D, gc: GC, graphics_exposures: c_int) -> c_int;
+    fn XSync(d: D, discard: c_int) -> c_int;
+    fn XSetErrorHandler(handler: extern "C" fn(D, *mut c_void) -> c_int) -> *mut c_void;
 }
 #[repr(C)]
 struct Rect {
@@ -149,6 +168,26 @@ struct Color {
     flags: c_char,
     pad: c_char,
 }
+#[repr(C)]
+struct XErrorEvent {
+    kind: c_int,
+    display: D,
+    resourceid: W,
+    serial: c_ulong,
+    error_code: u8,
+    request_code: u8,
+    minor_code: u8,
+}
+static X_ERROR_CODE: AtomicI32 = AtomicI32::new(0);
+extern "C" fn record_x_error(_d: D, e: *mut c_void) -> c_int {
+    let code = if e.is_null() {
+        -1
+    } else {
+        unsafe { (*(e as *const XErrorEvent)).error_code as i32 }
+    };
+    X_ERROR_CODE.store(code, Ordering::SeqCst);
+    0
+}
 const WIDTH: u32 = 760;
 const HEIGHT: u32 = 560;
 const TOP: i32 = 108;
@@ -163,10 +202,22 @@ fn color(d: D, map: W, s: &str) -> Result<W, String> {
         Ok(a.pixel)
     }
 }
+const MAX_BACK_EDGE: u32 = 4096;
+
+struct Back {
+    pix: W,
+    w: u32,
+    h: u32,
+}
+
 struct Ui {
     d: D,
     w: W,
     g: GC,
+    depth: u32,
+    pix_w: u32,
+    pix_h: u32,
+    back: Option<Back>,
     bg: W,
     ink: W,
     grid: W,
@@ -174,18 +225,49 @@ struct Ui {
     button: W,
 }
 impl Ui {
-    fn rect(&self, c: W, x: i32, y: i32, w: u32, h: u32) {
+    fn alloc_back(&self, w: u32, h: u32) -> Option<Back> {
+        if w > MAX_BACK_EDGE || h > MAX_BACK_EDGE {
+            return None;
+        }
+        X_ERROR_CODE.store(0, Ordering::SeqCst);
+        let pix = unsafe { XCreatePixmap(self.d, self.w, w, h, self.depth) };
+        unsafe {
+            XSync(self.d, 0);
+        }
+        if pix == 0 || X_ERROR_CODE.load(Ordering::SeqCst) != 0 {
+            return None;
+        }
+        Some(Back { pix, w, h })
+    }
+
+    fn resize(&mut self, width: i32, height: i32) {
+        let w = width.clamp(1, 32767) as u32;
+        let h = height.clamp(1, 32767) as u32;
+        if w == self.pix_w && h == self.pix_h {
+            return;
+        }
+        self.pix_w = w;
+        self.pix_h = h;
+        if let Some(back) = self.back.take() {
+            unsafe {
+                XFreePixmap(self.d, back.pix);
+            }
+        }
+        self.back = self.alloc_back(w, h);
+    }
+
+    fn rect(&self, target: W, c: W, x: i32, y: i32, w: u32, h: u32) {
         unsafe {
             XSetForeground(self.d, self.g, c);
-            XFillRectangle(self.d, self.w, self.g, x, y, w, h);
+            XFillRectangle(self.d, target, self.g, x, y, w, h);
         }
     }
-    fn text(&self, x: i32, y: i32, s: &str) {
+    fn text(&self, target: W, x: i32, y: i32, s: &str) {
         unsafe {
             XSetForeground(self.d, self.g, self.ink);
             XDrawString(
                 self.d,
-                self.w,
+                target,
                 self.g,
                 x,
                 y,
@@ -195,8 +277,13 @@ impl Ui {
         }
     }
     fn draw(&self, a: &App) {
-        self.rect(self.bg, 0, 0, a.width as u32, a.height as u32);
+        let (target, tw, th) = match &self.back {
+            Some(back) => (back.pix, back.w, back.h),
+            None => (self.w, a.width as u32, a.height as u32),
+        };
+        self.rect(target, self.bg, 0, 0, tw, th);
         self.text(
+            target,
             18,
             23,
             "TESSERAGRID / GNU HURD     Honey Badger Universe LLC",
@@ -217,10 +304,11 @@ impl Ui {
         .enumerate()
         {
             let x = 18 + 73 * i as i32;
-            self.rect(self.button, x, 34, 68, 25);
-            self.text(x + 6, 51, label);
+            self.rect(target, self.button, x, 34, 68, 25);
+            self.text(target, x + 6, 51, label);
         }
         self.text(
+            target,
             18,
             76,
             &format!(
@@ -239,10 +327,10 @@ impl Ui {
             .enumerate()
         {
             let x = 18 + i as i32 * 150;
-            self.rect(self.button, x, 82, 145, 21);
-            self.text(x + 5, 97, label);
+            self.rect(target, self.button, x, 82, 145, 21);
+            self.text(target, x + 5, 97, label);
         }
-        self.text(623, 97, PATTERNS[a.pattern].0);
+        self.text(target, 623, 97, PATTERNS[a.pattern].0);
         let z = a.zoom;
         let (cols, rows) = a.visible_cells();
         let mut dead = Vec::new();
@@ -268,7 +356,7 @@ impl Ui {
             }
             for chunk in rects.chunks(2048) {
                 unsafe {
-                    XFillRectangles(self.d, self.w, self.g, chunk.as_ptr(), chunk.len() as c_int);
+                    XFillRectangles(self.d, target, self.g, chunk.as_ptr(), chunk.len() as c_int);
                 }
             }
         }
@@ -276,23 +364,25 @@ impl Ui {
             if x < cols && y < rows && x < a.grid.width() && y < a.grid.height() {
                 let px = LEFT + x as i32 * z;
                 let py = TOP + y as i32 * z;
-                self.rect(self.button, px, py, z as u32, 1);
-                self.rect(self.button, px, py, 1, z as u32);
-                self.rect(self.button, px + z - 1, py, 1, z as u32);
-                self.rect(self.button, px, py + z - 1, z as u32, 1);
+                self.rect(target, self.button, px, py, z as u32, 1);
+                self.rect(target, self.button, px, py, 1, z as u32);
+                self.rect(target, self.button, px + z - 1, py, 1, z as u32);
+                self.rect(target, self.button, px, py + z - 1, z as u32, 1);
             }
         }
         self.text(
+            target,
             18,
             a.height - 21,
             "Space play | N step | C clear | R random | F/D speed | +/- zoom",
         );
-        self.text(18, a.height - 7, &a.status);
+        self.text(target, 18, a.height - 7, &a.status);
         if let Some((action, value)) = &a.dialog {
             let w = (a.width - 36).clamp(1, 680);
-            self.rect(self.ink, LEFT, 112, w as u32, 88);
-            self.rect(self.bg, LEFT + 2, 114, (w - 4).max(1) as u32, 84);
+            self.rect(target, self.ink, LEFT, 112, w as u32, 88);
+            self.rect(target, self.bg, LEFT + 2, 114, (w - 4).max(1) as u32, 84);
             self.text(
+                target,
                 26,
                 132,
                 match action {
@@ -301,14 +391,19 @@ impl Ui {
                     _ => "Grid dimensions: WIDTHxHEIGHT (shrinking discards edge cells)",
                 },
             );
-            self.rect(self.grid, 26, 140, (w - 20).max(1) as u32, 24);
+            self.rect(target, self.grid, 26, 140, (w - 20).max(1) as u32, 24);
             let display: String = value
                 .chars()
                 .map(|c| if c.is_ascii() { c } else { '?' })
                 .collect();
             let tail = display.len().saturating_sub(((w - 28).max(6) / 6) as usize);
-            self.text(30, 156, &display[tail..]);
-            self.text(26, 184, "Enter: confirm | Escape: cancel | Backspace: edit");
+            self.text(target, 30, 156, &display[tail..]);
+            self.text(target, 26, 184, "Enter: confirm | Escape: cancel | Backspace: edit");
+        }
+        if let Some(back) = &self.back {
+            unsafe {
+                XCopyArea(self.d, back.pix, self.w, self.g, 0, 0, back.w, back.h, 0, 0);
+            }
         }
         unsafe {
             XFlush(self.d);
@@ -604,6 +699,7 @@ fn run() -> Result<(), String> {
         if d.is_null() {
             return Err("No X11 display; start X first and set DISPLAY".into());
         }
+        XSetErrorHandler(record_x_error);
         let s = XDefaultScreen(d);
         let map = XDefaultColormap(d, s);
         let colors = (|| {
@@ -623,24 +719,31 @@ fn run() -> Result<(), String> {
             }
         };
         let w = XCreateSimpleWindow(d, XRootWindow(d, s), 30, 30, WIDTH, HEIGHT, 1, ink, bg);
-        let title = CString::new("TesseraGrid 0.3.0 - GNU/Hurd").unwrap();
+        let title = CString::new("TesseraGrid 0.3.1 - GNU/Hurd").unwrap();
         XStoreName(d, w, title.as_ptr());
-        let mut close = XInternAtom(d, b"WM_DELETE_WINDOW\0".as_ptr().cast(), 0);
+        let mut close = XInternAtom(d, c"WM_DELETE_WINDOW".as_ptr(), 0);
         XSetWMProtocols(d, w, &mut close, 1);
         XSelectInput(d, w, (1 << 0) | (1 << 2) | (1 << 15) | (1 << 17));
         XMapWindow(d, w);
         XFlush(d);
         let g = XCreateGC(d, w, 0, ptr::null_mut());
-        let ui = Ui {
+        XSetGraphicsExposures(d, g, 0);
+        let depth = XDefaultDepth(d, s) as u32;
+        let mut ui = Ui {
             d,
             w,
             g,
+            depth,
+            pix_w: 0,
+            pix_h: 0,
+            back: None,
             bg,
             ink,
             grid,
             live,
             button,
         };
+        ui.resize(WIDTH as i32, HEIGHT as i32);
         let mut last = Instant::now();
         let mut dirty = true;
         let mut destroyed = false;
@@ -708,6 +811,7 @@ fn run() -> Result<(), String> {
                         a.width = e.configure.width.clamp(1, 32767);
                         a.height = e.configure.height.clamp(1, 32767);
                         a.clamp_cursor();
+                        ui.resize(a.width, a.height);
                         dirty = true;
                     }
 
@@ -739,6 +843,9 @@ fn run() -> Result<(), String> {
             }
             std::thread::sleep(Duration::from_millis(20));
         }
+        if let Some(back) = ui.back.take() {
+            XFreePixmap(d, back.pix);
+        }
         XFreeGC(d, g);
         if !destroyed {
             XDestroyWindow(d, w);
@@ -751,5 +858,113 @@ fn main() {
     if let Err(e) = run() {
         eprintln!("TesseraGrid X11: {e}");
         std::process::exit(1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn app() -> App {
+        App {
+            grid: Grid::new(60, 36).unwrap(),
+            width: WIDTH as i32,
+            height: HEIGHT as i32,
+            rule: Rule::default(),
+            boundary: Boundary::Wrap,
+            running: false,
+            delay: 250,
+            zoom: 12,
+            seed: 42,
+            path: "tessera.rle".into(),
+            status: String::new(),
+            cursor: None,
+            pattern: 0,
+            dialog: None,
+        }
+    }
+
+    #[test]
+    fn visible_cells_are_bounded_by_grid_and_viewport() {
+        let a = app();
+        let (cols, rows) = a.visible_cells();
+        assert!(cols > 0 && rows > 0);
+        assert!(cols <= a.grid.width() && rows <= a.grid.height());
+    }
+
+    #[test]
+    fn cursor_clamps_into_visible_area() {
+        let mut a = app();
+        a.cursor = Some((usize::MAX, usize::MAX));
+        a.clamp_cursor();
+        let Some((x, y)) = a.cursor else {
+            panic!("cursor should remain when the viewport is non-empty");
+        };
+        let (cols, rows) = a.visible_cells();
+        assert!(x < cols && y < rows);
+        assert!(x < a.grid.width() && y < a.grid.height());
+    }
+
+    #[test]
+    fn cursor_drops_when_viewport_is_too_small() {
+        let mut a = app();
+        a.cursor = Some((3, 3));
+        a.width = 10;
+        a.height = 10;
+        a.clamp_cursor();
+        assert!(a.cursor.is_none());
+    }
+
+    #[test]
+    fn parse_dimensions_enforce_1_to_256() {
+        assert_eq!(parse_dimensions("1x1").unwrap(), (1, 1));
+        assert_eq!(parse_dimensions(" 256 x 256 ").unwrap(), (256, 256));
+        assert!(parse_dimensions("0x10").is_err());
+        assert!(parse_dimensions("257x10").is_err());
+        assert!(parse_dimensions("10x257").is_err());
+        assert!(parse_dimensions("10").is_err());
+        assert!(parse_dimensions("10x").is_err());
+        assert!(parse_dimensions("ax10").is_err());
+    }
+
+    #[test]
+    fn resize_grid_preserves_overlapping_cells_and_generation() {
+        let mut a = app();
+        a.grid.clear();
+        a.grid.set(2, 2, true).unwrap();
+        a.grid.set(59, 35, true).unwrap();
+        let gen = a.grid.generation;
+        a.resize_grid("40x20").unwrap();
+        assert_eq!((a.grid.width(), a.grid.height()), (40, 20));
+        assert!(a.grid.alive(2, 2));
+        assert!(!a.grid.alive(59, 35));
+        assert_eq!(a.grid.generation, gen);
+        assert!(a.resize_grid("999x999").is_err());
+        assert!(a.resize_grid("40x0").is_err());
+    }
+
+    #[test]
+    fn step_action_pauses_and_advances_once() {
+        let mut a = app();
+        a.grid.clear();
+        a.running = true;
+        a.action(1);
+        assert!(!a.running);
+        assert_eq!(a.grid.generation, 1);
+    }
+
+    #[test]
+    fn dialog_confirm_and_cancel_are_sound() {
+        let mut a = app();
+        a.begin_action(13);
+        assert!(!a.running);
+        assert!(a.dialog.is_some());
+        a.dialog_key(0xff0d);
+        assert!(a.dialog.is_none());
+        assert_eq!((a.grid.width(), a.grid.height()), (60, 36));
+        a.begin_action(13);
+        a.dialog_key(0xff1b);
+        assert!(a.dialog.is_none());
+        assert_eq!(a.status, "Cancelled");
     }
 }

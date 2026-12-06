@@ -11,7 +11,7 @@ cargo test --locked --offline --features x11
 cargo run --locked --offline --bin tesseragrid-hurd -- --steps 10
 ```
 
-All 31 tests (23 library, 8 CLI) passed on macOS and Debian GNU/Hurd 13 (trixie), using Rust 1.85.0. The Hurd compiler target is `i686-unknown-hurd-gnu`. See the [test notes](../docs/hurd-engineering/03-native-validation.md).
+All 31 core/CLI tests (23 library, 8 CLI) pass on macOS using Rust 1.85.0 without the x11 feature. On Debian GNU/Hurd 13 (trixie) with `--features x11`, all 38 tests pass (23 library, 8 CLI, 7 X11 frontend logic). The Hurd compiler target is `i686-unknown-hurd-gnu`. See the [test notes](../docs/hurd-engineering/03-native-validation.md).
 
 ## Command line
 
@@ -78,6 +78,8 @@ Left and right mouse buttons draw and erase cells. The default rule is Conway wi
 The GUI was built and tried on Hurd on December 4, 2026. Keyboard controls and mouse editing worked, though the pointer under QEMU on Apple Silicon was erratic with relative PS/2 input. Loopback VNC helped, but there is still some lag.
 
 Version 0.3.0 has a resizable viewport, bounded grid dimensions, and an unobtrusive keyboard cursor. Grid areas beyond the visible viewport remain clipped; panning and a graphical file browser are not implemented. This version doesn't have all the features of the original TesseraGrid.
+
+Version 0.3.1 renders each frame into an offscreen Xlib pixmap at the window depth and presents it with a single XCopyArea, so the visible window is never cleared between paints. Backbuffer allocation is bounded, reallocated only on real size changes, freed on every exit path, and falls back to direct drawing only when the server cannot provide a pixmap.
 
 Version 0.2.0 batches X11 rectangle drawing and no longer polls the pointer synchronously. The Debian package built and installed successfully; all 31 core and CLI tests passed.
 
