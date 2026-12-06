@@ -173,6 +173,8 @@ key:
  KEY 13,step_key
  KEY 43,faster
  KEY 45,slower
+ KEY 91,rotate_ccw
+ KEY 93,rotate_cw
  ora #$20
  KEY 'q',quit
  KEY 'p',play
@@ -186,6 +188,11 @@ key:
  KEY 't',boundary_key
  KEY 'h',rule_key
  KEY 'v',engine_key
+ KEY 'u',undo_key
+ KEY 'x',flip_key
+ KEY 'k',beacon_key
+ KEY 'm',acorn_key
+ KEY 'y',pent_key
  KEY 'w',up
  KEY 's',down
  KEY 'a',left
@@ -262,6 +269,7 @@ right:
  inc cx
  jmp draw
 toggle:
+ jsr snapshot
  lda #0
  sta running
  ldx cy
@@ -278,13 +286,16 @@ toggle:
  sta (mid),y
  jmp draw
 clear_key:
+ jsr snapshot
  jsr reset
  jmp draw
 glider_key:
+ jsr snapshot
  jsr reset
  jsr seed_glider
  jmp draw
 blinker_key:
+ jsr snapshot
  jsr reset
  lda #1
  sta board+S*11+18
@@ -292,6 +303,7 @@ blinker_key:
  sta board+S*11+20
  jmp draw
 ship_key:
+ jsr snapshot
  jsr reset
  ldx #0
 1: lda shipptrs,x
@@ -307,6 +319,7 @@ ship_key:
  bne 1b
  jmp draw
 pulsar_key:
+ jsr snapshot
  jsr reset
  ldx #0
 1: lda pulsarptrs,x
@@ -321,7 +334,57 @@ pulsar_key:
  cpx #48*2
  bne 1b
  jmp draw
+; Beacon: two 2x2 blocks on a diagonal, an oscillator with a transient, so a
+; single generation visibly changes.
+beacon_key:
+ jsr snapshot
+ jsr reset
+ lda #1
+ sta board+S*10+15
+ sta board+S*10+16
+ sta board+S*11+15
+ sta board+S*11+16
+ sta board+S*12+17
+ sta board+S*12+18
+ sta board+S*13+17
+ sta board+S*13+18
+ jmp draw
+
+; Acorn: a seven-cell seed with a long, chaotic life.
+acorn_key:
+ jsr snapshot
+ jsr reset
+ lda #1
+ sta board+S*13+15
+ sta board+S*14+18
+ sta board+S*15+14
+ sta board+S*15+15
+ sta board+S*15+18
+ sta board+S*15+19
+ sta board+S*15+20
+ jmp draw
+
+; Pentadecathlon: period 15, the longest-period small oscillator.
+pent_key:
+ jsr snapshot
+ jsr reset
+ lda #1
+ sta board+S*10+15
+ sta board+S*10+20
+ sta board+S*11+13
+ sta board+S*11+14
+ sta board+S*11+16
+ sta board+S*11+17
+ sta board+S*11+18
+ sta board+S*11+19
+ sta board+S*11+21
+ sta board+S*11+22
+ sta board+S*12+15
+ sta board+S*12+20
+ jmp draw
+
 random_key:
+ jsr snapshot
  jsr reset
  ldx #0
 random_row:
@@ -428,6 +491,7 @@ halo_ends:
  bne halo_ends
  rts
 step:
+ jsr snapshot
  lda engine
  beq step_cpu
  jsr step_vga
@@ -975,6 +1039,262 @@ tmpb: .byte 0
 wpop: .word 0
 poplo: .byte 0
 pophi: .byte 0
+undogen: .word 0
+undopop: .word 0
+wi: .byte 0
+wj: .byte 0
+xmode: .byte 0
+cellv: .byte 0
+colbase: .byte 0
+tmpa: .byte 0
+; 13*row, used to index the 13x13 transform window.
+mul13: .byte 0,13,26,39,52,65,78,91,104,117,130,143,156
+rbuf: .space 169,0
+undoboard: .space 912,0
+
+; ---- Undo and pattern transforms ----------------------------------------
+; Every board mutation snapshots the board, generation and population first,
+; so U restores exactly what was on screen before the last edit or step. The
+; shadow is invalidated so the whole board redraws, including cells that go
+; back to their earlier colour.
+snapshot:
+ ldx #0
+1: lda board,x
+ sta undoboard,x
+ lda board+256,x
+ sta undoboard+256,x
+ lda board+512,x
+ sta undoboard+512,x
+ inx
+ bne 1b
+ ldx #0
+2: lda board+768,x
+ sta undoboard+768,x
+ inx
+ cpx #144
+ bne 2b
+ lda gen
+ sta undogen
+ lda gen+1
+ sta undogen+1
+ lda pop
+ sta undopop
+ lda pop+1
+ sta undopop+1
+ rts
+
+undo_key:
+ lda #0
+ sta running
+ ldx #0
+1: lda undoboard,x
+ sta board,x
+ lda undoboard+256,x
+ sta board+256,x
+ lda undoboard+512,x
+ sta board+512,x
+ inx
+ bne 1b
+ ldx #0
+2: lda undoboard+768,x
+ sta board+768,x
+ inx
+ cpx #144
+ bne 2b
+ lda undogen
+ sta gen
+ lda undogen+1
+ sta gen+1
+ lda undopop
+ sta pop
+ lda undopop+1
+ sta pop+1
+ jsr dirty_all
+ jmp draw
+
+; Make every cell redraw by giving the shadow a value no cell state uses.
+dirty_all:
+ lda #$ff
+ ldx #0
+1: sta shadow,x
+ sta shadow+256,x
+ sta shadow+512,x
+ inx
+ bne 1b
+ ldx #0
+2: sta shadow+768,x
+ inx
+ cpx #144
+ bne 2b
+ rts
+
+; Transforms act on the 13x13 window centred on the cursor, the size of the
+; largest built-in pattern. The window must fit on the board; near an edge
+; the operation is ignored rather than clipped.
+.set RS,13
+window_ok:
+ lda cx
+ cmp #6
+ bcc 9f
+ cmp #W-6
+ bcs 9f
+ lda cy
+ cmp #6
+ bcc 9f
+ cmp #H-6
+ bcs 9f
+ clc
+ rts
+9: sec
+ rts
+
+rotate_cw:
+ lda #0
+ sta xmode
+ jmp transform
+rotate_ccw:
+ lda #1
+ sta xmode
+ jmp transform
+flip_key:
+ lda #2
+ sta xmode
+transform:
+ jsr window_ok
+ bcs 9f
+ lda cx
+ sec
+ sbc #6
+ sta colbase
+ jsr snapshot
+ jsr load_window
+ jsr store_window
+ jsr dirty_all
+9: jmp draw
+
+; Copy the window into rbuf so a transform never reads a cell it already
+; overwrote.
+load_window:
+ lda #0
+ sta wi
+1: lda wi
+ clc
+ adc cy
+ sec
+ sbc #6
+ asl a
+ tax
+ lda rowptrs,x
+ sta pp
+ lda rowptrs+1,x
+ sta pp+1
+ clc
+ lda pp
+ adc colbase
+ sta pp
+ lda pp+1
+ adc #0
+ sta pp+1
+ ldx wi
+ lda mul13,x
+ clc
+ adc #<rbuf
+ sta qq
+ lda #>rbuf
+ adc #0
+ sta qq+1
+ ldy #0
+2: lda (pp),y
+ sta (qq),y
+ iny
+ cpy #RS
+ bne 2b
+ inc wi
+ lda wi
+ cmp #RS
+ bne 1b
+ rts
+
+; Write the transformed window back. xmode picks clockwise, counter-clockwise
+; or a horizontal mirror; the source index is derived in rbuf coordinates.
+store_window:
+ lda #0
+ sta wi
+sw_row:
+ lda #0
+ sta wj
+sw_col:
+ lda xmode
+ cmp #2
+ beq sw_flip
+ cmp #1
+ beq sw_ccw
+ lda #RS-1
+ sec
+ sbc wj
+ sta tmpa          ; clockwise: source row 12-wj
+ lda wi
+ sta tmpb          ;            source col wi
+ jmp sw_index
+sw_ccw:
+ lda wj
+ sta tmpa          ; counter-clockwise: source row wj
+ lda #RS-1
+ sec
+ sbc wi
+ sta tmpb          ;                    source col 12-wi
+ jmp sw_index
+sw_flip:
+ lda wi
+ sta tmpa          ; mirror: source row wi
+ lda #RS-1
+ sec
+ sbc wj
+ sta tmpb          ;         source col 12-wj
+sw_index:
+ ldx tmpa
+ lda mul13,x
+ clc
+ adc tmpb
+ tay
+ lda #<rbuf
+ sta qq
+ lda #>rbuf
+ sta qq+1
+ lda (qq),y
+ sta cellv
+ lda wi
+ clc
+ adc cy
+ sec
+ sbc #6
+ asl a
+ tax
+ lda rowptrs,x
+ sta pp
+ lda rowptrs+1,x
+ sta pp+1
+ clc
+ lda pp
+ adc colbase
+ sta pp
+ lda pp+1
+ adc #0
+ sta pp+1
+ ldy wj
+ lda cellv
+ sta (pp),y
+ inc wj
+ lda wj
+ cmp #RS
+ beq 1f
+ jmp sw_col
+1: inc wi
+ lda wi
+ cmp #RS
+ beq 2f
+ jmp sw_row
+2: rts
 
 ; Static graphics and acknowledged dirty-rectangle rendering.
 ; The mode uses 36x22 cells on an 8-pixel pitch. A full redraw occurs only
@@ -1002,8 +1322,9 @@ static_jobs:
  jmp 2b
 3: sty jobidx
  jsr transact
- bcc static_jobs
- jmp graphics_failed
+ bcs 4f
+ jmp static_jobs
+4: jmp graphics_failed
 
 cell_rect:
  lda #GIZMO_GFX_RECT
@@ -1205,9 +1526,11 @@ statustext: .ascii "Gen 00000 Pop 00000 B3 /S23   F P 1"
 jobs:
  .byte 64,0,65,1,1,66,1,0,68,9,16,0,32,0,32,1,176,0
  .byte 1,73,31,8,0,5,0,1,14,84,101,115,115,101,114,97,71,114
- .byte 105,100,32,48,46,51,32,124,32,71,105,122,109,111,79,83,73,40
- .byte 8,0,214,0,1,15,87,65,83,68,32,109,111,118,101,32,83,80
+ .byte 105,100,32,48,46,52,32,124,32,71,105,122,109,111,79,83,73,40
+ .byte 8,0,210,0,1,15,87,65,83,68,32,109,111,118,101,32,83,80
  .byte 65,67,69,32,101,100,105,116,32,80,32,112,108,97,121,32,78,32
- .byte 115,116,101,112,73,41,8,0,226,0,1,11,71,32,66,32,76,32
- .byte 79,32,82,32,67,32,112,97,116,116,101,114,110,115,32,84,32,72
- .byte 32,43,47,45,32,81,32,113,117,105,116,255
+ .byte 115,116,101,112,73,39,8,0,221,0,1,15,71,32,66,32,76,32
+ .byte 79,32,75,32,77,32,89,32,112,97,116,116,32,84,32,72,32,43
+ .byte 32,45,32,81,32,113,117,105,116,73,41,8,0,232,0,1,11,85
+ .byte 32,117,110,100,111,32,91,32,93,32,114,111,116,97,116,101,32,88
+ .byte 32,109,105,114,114,111,114,32,86,32,101,110,103,105,110,101,255

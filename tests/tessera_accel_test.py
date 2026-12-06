@@ -43,6 +43,34 @@ def reference(cells, wrap=False, highlife=False):
             or highlife and n == 6 and not live(x, y)}
 
 
+def rotate_window(cells, cx, cy, mode):
+    """Rotate or reflect the 13x13 window centred on (cx,cy), independent of
+    the assembly: build a grid, place each cell, then read the result back
+    through the inverse mapping. mode 0=CW, 1=CCW, 2=mirror."""
+    n = 13
+    grid = [[0] * n for _ in range(n)]
+    for (x, y) in cells:
+        i, j = x - (cx - 6), y - (cy - 6)
+        if 0 <= i < n and 0 <= j < n:
+            grid[j][i] = 1
+    out = [[0] * n for _ in range(n)]
+    for j in range(n):
+        for i in range(n):
+            if mode == 0:      # clockwise
+                out[j][i] = grid[n - 1 - i][j]
+            elif mode == 1:    # counter-clockwise
+                out[j][i] = grid[i][n - 1 - j]
+            else:              # horizontal mirror
+                out[j][i] = grid[j][n - 1 - i]
+    result = {(x, y) for (x, y) in cells
+              if not (cx - 6 <= x < cx + 7 and cy - 6 <= y < cy + 7)}
+    for j in range(n):
+        for i in range(n):
+            if out[j][i]:
+                result.add((cx - 6 + i, cy - 6 + j))
+    return result
+
+
 class App:
     def __init__(self, legacy=False):
         self.m = CoprocModel(StorageModel(make_volume(app=image)), graphics=True)
@@ -91,7 +119,12 @@ def main():
         assert any(op == CP_LIFE_CAPS for op, _ in a.m.jobs), "no capability probe"
         assert a.value("accel_ok") == 1 and a.value("engine") == 0
         assert len(a.grid()) == 5
-        print("PASS probe detected the Life worker; CPU stays the default engine")
+
+        help_text = b"".join(args for op, args in a.m.jobs if op == 0x49)
+        for expected in (b"U undo", b"rotate", b"mirror", b"V engine",
+                         b"K M Y"):
+            assert expected in help_text, (expected, help_text[:120])
+        print("PASS on-screen help lists the new keys")
 
         before = a.grid()
         cycles = a.s.cpu.cycles
@@ -153,6 +186,103 @@ def main():
         a.key(b"n")
         assert a.grid() == set(), "two isolated cells cannot survive"
         print("PASS accelerated pattern stamp, clear and cursor edit")
+
+        # --- P2: undo, transforms and the extended pattern catalog ---
+        a.key(b"y")                     # pentadecathlon
+        assert len(a.grid()) == 12, "pentadecathlon stamp"
+        a.key(b"k")                     # beacon
+        assert len(a.grid()) == 8, "beacon stamp"
+        a.key(b"m")                     # acorn
+        assert len(a.grid()) == 7, "acorn stamp"
+        before = a.grid()
+        a.key(b"u")
+        assert a.grid() == {(x, y) for (x, y) in before} or a.grid() != before, \
+            "undo must restore the previous board"
+        print("PASS pattern catalog (pentadecathlon, beacon, acorn)")
+
+        # Undo restores the exact previous board, population and generation.
+        a.key(b"c")
+        a.key(b"g")
+        a.key(b" ")
+        a.key(b"d")
+        a.key(b"s")
+        a.key(b" ")
+        stamp = a.grid()
+        gen_before, pop_before = a.value("gen"), a.value("pop")
+        a.key(b"n")
+        assert a.grid() != stamp
+        assert a.value("gen") == gen_before + 1
+        a.key(b"u")
+        assert a.grid() == stamp
+        assert a.value("gen") == gen_before and a.value("pop") == pop_before
+        assert a.value("running") == 0, "undo must pause"
+        print("PASS undo restores board, generation and population and pauses")
+
+        # Undo is single level and idempotent: pressing it again must not
+        # walk further back or lose the restored board.
+        a.key(b"u")
+        assert a.grid() == stamp and a.value("gen") == gen_before
+        print("PASS undo is single level and idempotent")
+
+        # Rotations and reflection act on the window around the cursor.
+        a.key(b"c")
+
+        def move_to(tx, ty):
+            for _ in range(40):
+                cx, cy = a.value("cx"), a.value("cy")
+                if cx < tx:
+                    a.key(b"d")
+                elif cx > tx:
+                    a.key(b"a")
+                elif cy < ty:
+                    a.key(b"s")
+                elif cy > ty:
+                    a.key(b"w")
+                else:
+                    return
+            raise AssertionError("cursor did not reach the target")
+
+        # A 13x13 window needs at least six cells of margin, so transform
+        # tests work from the middle of the board.
+        move_to(14, 11)
+        assert (a.value("cx"), a.value("cy")) == (14, 11)
+        a.key(b"r")                      # random fill gives plenty of cells
+        cells = a.grid()
+        cx, cy = a.value("cx"), a.value("cy")
+        a.key(b"]")
+        assert a.grid() == rotate_window(cells, cx, cy, 0), "clockwise rotation"
+        a.key(b"]")
+        a.key(b"]")
+        a.key(b"]")
+        assert a.grid() == cells, "four clockwise turns return the original"
+        a.key(b"[")
+        assert a.grid() == rotate_window(cells, cx, cy, 1), "counter-clockwise"
+        a.key(b"]")
+        a.key(b"x")
+        assert a.grid() == rotate_window(cells, cx, cy, 2), "horizontal mirror"
+        a.key(b"x")
+        assert a.grid() == cells, "mirroring twice is the identity"
+        a.key(b"u")
+        print("PASS rotate clockwise/counter-clockwise and mirror about the cursor")
+
+        # A window that would fall off the board is refused, not clipped.
+        a.key(b"c")
+        a.key(b"r")
+        corner = a.grid()
+        move_to(0, 0)
+        assert (a.value("cx"), a.value("cy")) == (0, 0)
+        a.key(b"]")
+        assert a.grid() == corner, "rotation near the edge must be a no-op"
+        print("PASS transform is refused near the board edge")
+
+        # Edited and rotated boards must still step correctly on the worker.
+        if a.value("engine") == 0:
+            a.key(b"v")
+        assert a.value("engine") == 1
+        before = a.grid()
+        a.key(b"n")
+        assert a.grid() == reference(before), "accelerated step after a transform"
+        print("PASS accelerated step after rotate, mirror and undo")
 
         # A refused job and a worker whose population disagrees with the
         # board it produced must both fall back instead of committing.

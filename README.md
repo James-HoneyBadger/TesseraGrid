@@ -11,7 +11,10 @@ Universe LLC.
 - **0.3.0 development** — the same board and rules using the native VGA
   graphics service. Host-model tests pass; physical graphics testing
   is pending. Uses changed-cell rectangles to limit display traffic.
-- **0.4.0 development** — adds an optional VGA core 1 Life engine. The
+- **0.4.0 development** — adds three more patterns (beacon, acorn,
+  pentadecathlon), single-level undo, and rotation/reflection of the
+  13 × 13 area around the cursor. It also adds an optional VGA core 1
+  Life engine. The
   65C02 engine stays authoritative and is the default; `V` toggles the
   accelerator when the VGA worker advertises it, and the status line shows
   `C` or `V`. Any worker refusal, timeout or population mismatch reverts
@@ -19,9 +22,12 @@ Universe LLC.
   not faster (52 064 CPU cycles versus 59 165 in the host bus model), so
   it is an opt-in experiment rather than a recommended mode.
 
-Both versions support Conway Life and HighLife, fixed or wrapping edges,
+All versions support Conway Life and HighLife, fixed or wrapping edges,
 single-step and continuous animation, cell editing, generation and
-population counters, and built-in patterns.
+population counters, and built-in patterns. Version 0.4 adds undo and
+pattern transforms; undo is one level deep and pressing it again keeps the
+restored board. Transforms act on the 13 × 13 area centred on the cursor
+and are ignored within six cells of an edge rather than clipping.
 
 ## Build
 
@@ -63,6 +69,10 @@ older firmware.
 | T | Toggle boundary |
 | H | Toggle Life / HighLife |
 | V | Toggle the optional VGA Life engine (0.4, when supported) |
+| K / M / Y | Beacon / acorn / pentadecathlon |
+| U | Undo the last edit, stamp or step (single level) |
+| [ / ] | Rotate the 13 × 13 area around the cursor |
+| X | Mirror that area horizontally |
 | Q / Esc | Quit |
 
 ## Tests
