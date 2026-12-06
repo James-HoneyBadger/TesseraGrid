@@ -4,14 +4,16 @@ All notable changes to Tessera Grid are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [6.5.2] — 2026-12-05
 
-### Added
-- Snap packaging: a strictly confined `core24` manifest (`snap/snapcraft.yaml`),
-  desktop launcher and icon (`snap/gui/`), a manual GitHub Actions build
-  workflow (`.github/workflows/snap-build.yml`) and the distribution guide
-  (`docs/snap-store.md`). Publication to the Snap Store remains a maintainer
-  decision and is not automated.
+Distribution and maintenance update. Simulation engine and file formats are unchanged.
+
+- Strictly confined Snap packaging and keyboard/Wayland fixes.
+- Release-triggered Snap candidate publication; stable promotion remains manual.
+- Native x86_64 and aarch64 AppImage builds with checksum and CLI smoke tests.
+- Independent Flatpak test packaging and upstream AppStream metadata.
+- Interactive browser preview, animated README demo and workshop guidance.
+- Arch and independent Flatpak recipes still reference their verified 6.5.1 inputs until the new tag can be pinned and verified.
 
 ## [6.5.1] — 2026-11-29
 
