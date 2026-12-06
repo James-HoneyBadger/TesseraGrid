@@ -15,4 +15,37 @@
 - The Hurd guest uses QEMU i386 emulation. XFCE core components installed from the August 2025 Debian Ports snapshot; xfdesktop4 omitted due to version conflicts.
 - Experimental package, not an official Debian archive submission. Exhaustive GUI control testing, physical hardware qualification and independent security review remain outstanding.
 
+## 0.3.1 candidate — December 6, 2026
+
+Focused change: eliminate the visible per-frame blinking by rendering every frame into an offscreen Xlib pixmap at the window depth and presenting it with a single `XCopyArea`. No core, CLI or file-format changes.
+
+- Source: branch `development/0.3.1`, commit `76651dc` ("Render X11 frames through an offscreen pixmap backbuffer").
+- `hurd-native/src/bin/tessera-x11.rs` allocates a backbuffer pixmap at the window depth (`XDefaultDepth`), draws background, labels, batched cells and cursor into it, then presents with `XCopyArea`; the visible window is no longer cleared mid-frame. `XSetGraphicsExposures` is disabled.
+- The pixmap is reallocated only on real size changes and freed on every exit path. Allocation is bounded to a 4096 px edge and an installed `XSetErrorHandler` records X errors so a failed allocation falls back to direct drawing instead of aborting; small windows are clamped to 1 px.
+- Simulation ticks are unchanged: monotonic `Instant`, one step per elapsed delay, no catch-up burst. No external Rust crates.
+
+Native Hurd validation (guest `root@127.0.0.1:2222`, rustc 1.85.0, `i686-unknown-hurd-gnu`, isolated workspace `/root/hb-dev/031-candidate.*`):
+
+- `cargo test --locked --offline --features x11`: 38 passed (23 library, 7 X11 frontend, 8 CLI), 0 failed.
+- `cargo build --locked --offline --features x11 --bins`: both binaries are `ELF 32-bit LSB pie executable, Intel i386, ... for GNU/Hurd 0.0.0`; `tessera-x11` resolves the new Xlib entry points from `/lib/i386-gnu/libX11.so.6`.
+- CLI smoke: glider `generation=10 population=5`; seeded fixed-boundary run `generation=3 population=45`; RLE round trip `x = 3, y = 3, rule = B3/S23` then `bo$2bo$3o!`.
+- No-display run exits cleanly with `No X11 display; start X first and set DISPLAY` (status 1).
+- Fresh .deb built with `packaging/hurd/build-deb.sh`: `tesseragrid-hurd_0.3.1_hurd-i386.deb`, SHA-256 `cf3c04912a87ccac7e16fd1d8a8ce26d2f168238543a982cb3cb4645ef64b3bd`; depends `libc0.3 (>= 2.41), libgcc-s1 (>= 4.2), libx11-6`. The installed 0.3.0 package and the owner's XFCE session were left untouched.
+- Host (macOS, Rust 1.85.0): 31 core/CLI tests pass without x11; the x11 frontend type-checks clean with `cargo +1.85.0 check --features x11 --bin tessera-x11 --tests`; clippy is clean with `--features x11 --all-targets`.
+
+Not yet verified: actual rendering on the running XFCE session. The flicker fix is a candidate until the owner visually accepts it. No claim of flicker-free rendering is made before that.
+
+### Owner GUI checklist (0.3.1 acceptance)
+
+Launch the candidate as the regular `demo` user in the running XFCE session without installing (0.3.0 stays in place). The built binary lives in the root-owned workspace; copy it somewhere `demo` can read, then run:
+
+```sh
+# as demo, in an XFCE terminal
+DISPLAY=:0 /path/to/tessera-x11
+```
+
+Check: play/pause smoothness with no blinking per movement, single step, speed up/down, zoom, resize, maximize/restore, obscure/re-expose, mouse draw/erase, keyboard cursor and cell toggle, load/save no-overwrite, close/reopen. Record CPU/memory (for example `ps`) while animating.
+
+Stop at this gate. Do not install, tag, publish or advance to 0.4.0 until the owner accepts the visuals.
+
 The earlier engineering notes describe historical milestones.
