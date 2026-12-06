@@ -6,17 +6,17 @@ This version uses Rust and a simple X11 interface. It runs natively on Hurd, wit
 
 ## Download
 
-Version 0.3.0 (December 6, 2026) adds adjustable grid dimensions, a resizable X11 viewport, and editable RLE paths. It is still experimental.
+Version 0.3.1 (December 6, 2026) reduces visible animation flicker by drawing through an offscreen X11 pixmap. The port remains experimental; animation smoothness depends on the display and emulation setup.
 
-- [Debian package (hurd-i386)](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.3.0/tesseragrid-hurd_0.3.0_hurd-i386.deb)
-- [SHA-256 checksums](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.3.0/SHA256SUMS)
-- [Release notes](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/tag/v0.3.0)
+- [Debian package (hurd-i386)](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.3.1/tesseragrid-hurd_0.3.1_hurd-i386.deb)
+- [SHA-256 checksums](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/download/v0.3.1/SHA256SUMS)
+- [Release notes](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd/releases/tag/v0.3.1)
 
 Download the package and checksum file into the same directory. Check the download, then install as root:
 
 ```sh
 sha256sum -c SHA256SUMS
-dpkg -i tesseragrid-hurd_0.3.0_hurd-i386.deb
+dpkg -i tesseragrid-hurd_0.3.1_hurd-i386.deb
 ```
 
 Run `tessera-x11` under X11, or `tesseragrid-hurd` from the command line.
@@ -40,7 +40,7 @@ To build the Debian package on Hurd, use `packaging/hurd/build-deb.sh` from the 
 
 ## How it runs
 
-All 31 native regression tests passed. The 0.3.0 package upgraded the previous installation successfully, the CLI ran as a regular user, and the graphical application was accepted by the maintainer in a native X11 session under XFCE on Hurd. Mouse input under QEMU has been sluggish in earlier testing; not every new control has been exhaustively tested. The tested XFCE installation uses a compatible subset of Debian Ports packages, without xfdesktop4.
+All 31 native regression tests passed. The 0.3.1 package upgraded the previous installation successfully, the CLI ran as a regular user, and the graphical application was accepted by the maintainer in a native X11 session under XFCE on Hurd. Mouse input under QEMU has been sluggish in earlier testing; not every new control has been exhaustively tested. The tested XFCE installation uses a compatible subset of Debian Ports packages, without xfdesktop4.
 
 There's still quite a bit missing compared with the original TesseraGrid. This isn't an official Debian package.
 

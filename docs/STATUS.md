@@ -33,11 +33,11 @@ Native Hurd validation (guest `root@127.0.0.1:2222`, rustc 1.85.0, `i686-unknown
 - Fresh .deb built with `packaging/hurd/build-deb.sh`: `tesseragrid-hurd_0.3.1_hurd-i386.deb`, SHA-256 `cf3c04912a87ccac7e16fd1d8a8ce26d2f168238543a982cb3cb4645ef64b3bd`; depends `libc0.3 (>= 2.41), libgcc-s1 (>= 4.2), libx11-6`. The installed 0.3.0 package and the owner's XFCE session were left untouched.
 - Host (macOS, Rust 1.85.0): 31 core/CLI tests pass without x11; the x11 frontend type-checks clean with `cargo +1.85.0 check --features x11 --bin tessera-x11 --tests`; clippy is clean with `--features x11 --all-targets`.
 
-Not yet verified: actual rendering on the running XFCE session. The flicker fix is a candidate until the owner visually accepts it. No claim of flicker-free rendering is made before that. A non-intrusive headless GUI smoke test was not possible on this guest (`Xvfb`/`Xnest`/nested servers are absent, and installing system packages is out of scope), so the rendering path was exercised up to build, ELF/symbol resolution and the no-display failure path only.
+Before owner acceptance, actual rendering on the running XFCE session had not yet been verified. The flicker fix is a candidate until the owner visually accepts it. No claim of flicker-free rendering is made before that. A non-intrusive headless GUI smoke test was not possible on this guest (`Xvfb`/`Xnest`/nested servers are absent, and installing system packages is out of scope), so the rendering path was exercised up to build, ELF/symbol resolution and the no-display failure path only.
 
 ### Owner acceptance
 
-The owner launched the candidate as the regular `demo` user on the running XFCE session (`DISPLAY=:0`) and accepted it on 2026-12-06: "good enough, given reality of my physical setup". The backbuffer fix is accepted; residual animation smoothness is attributed to the QEMU-emulated display rather than the rendering path. The running test instance used the staged binary `/home/demo/tessera-x11-031` (release build, SHA-256 `3ddc9a0a796199dcabe0e3d35654d98e9f1bc87deefecb857f7d9d00fbe5c5bd`) and stayed alive with a clean log. No install, tag or publish was performed; 0.4.0 is not started.
+The owner launched the candidate as the regular `demo` user on the running XFCE session (`DISPLAY=:0`) and accepted it on 2026-12-06: "good enough, given reality of my physical setup". The backbuffer fix is accepted; residual animation smoothness is attributed to the QEMU-emulated display rather than the rendering path. The running test instance used the staged binary `/home/demo/tessera-x11-031` (release build, SHA-256 `3ddc9a0a796199dcabe0e3d35654d98e9f1bc87deefecb857f7d9d00fbe5c5bd`) and stayed alive with a clean log. At the time of acceptance, no install, tag or publication had been performed.
 
 ### Owner GUI checklist (0.3.1 acceptance)
 
@@ -50,6 +50,6 @@ DISPLAY=:0 /path/to/tessera-x11
 
 Check: play/pause smoothness with no blinking per movement, single step, speed up/down, zoom, resize, maximize/restore, obscure/re-expose, mouse draw/erase, keyboard cursor and cell toggle, load/save no-overwrite, close/reopen. Record CPU/memory (for example `ps`) while animating.
 
-The 0.3.1 gate is accepted (see Owner acceptance above). Do not install, tag, publish or advance to 0.4.0 without further explicit authorization.
+The 0.3.1 gate is accepted (see Owner acceptance above). The maintainer authorized release of qualified versions on December 6, 2026. The 0.4.0 candidate remains separately gated.
 
 The earlier engineering notes describe historical milestones.
