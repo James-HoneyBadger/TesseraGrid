@@ -1,7 +1,7 @@
 # TesseraGrid for GizmoOS
 
 A native W65C02 implementation of Conway's Game of Life for the RP6502
-running [GizmoOS](https://github.com/James-HoneyBadger/GizmoOS), with
+running [GizmoOS](https://github.com/James-HoneyBadger/Gizmo_OS), with
 RP2350-based RIA and VGA boards. A small hobby project from Honey Badger
 Universe LLC.
 
@@ -99,3 +99,5 @@ drawing protocol. These do not replace physical VGA testing.
 The implementation originated in GizmoOS's native application tree.
 This repository retains its GPLv3 license. Wireless interoperation,
 mouse and gamepad support are future work, not current features.
+
+Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
