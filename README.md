@@ -23,7 +23,7 @@ integration decision is still open.
 
 ## Related projects
 
-- [Pico/OS](https://github.com/James-HoneyBadger/PicoOS)
+- [Pico/OS](https://github.com/James-HoneyBadger/Pico_OS)
 - [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid)
 - [Honey Badger Universe LLC](https://github.com/James-HoneyBadger)
 
@@ -33,3 +33,5 @@ First-party TesseraGrid Pico work is licensed under MIT. Preserve copyright
 notices for reused desktop Tessera Grid code. Pico/OS and other upstream
 material retain their own license terms.
 See [LICENSE](LICENSE), [HBSS](HBSS.md) and [community conduct](CODE_OF_CONDUCT.md).
+
+Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
