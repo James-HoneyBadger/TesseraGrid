@@ -11,6 +11,13 @@ Universe LLC.
 - **0.3.0 development** — the same board and rules using the native VGA
   graphics service. Host-model tests pass; physical graphics testing
   is pending. Uses changed-cell rectangles to limit display traffic.
+- **0.4.0 development** — adds an optional VGA core 1 Life engine. The
+  65C02 engine stays authoritative and is the default; `V` toggles the
+  accelerator when the VGA worker advertises it, and the status line shows
+  `C` or `V`. Any worker refusal, timeout or population mismatch reverts
+  to the CPU for that generation. On the 36 × 22 board the accelerator is
+  not faster (52 064 CPU cycles versus 59 165 in the host bus model), so
+  it is an opt-in experiment rather than a recommended mode.
 
 Both versions support Conway Life and HighLife, fixed or wrapping edges,
 single-step and continuous animation, cell editing, generation and
@@ -35,6 +42,7 @@ GizmoOS USB drive. After mounting it, use:
 ```text
 run /APPS/TESSERA2.BIN
 run /APPS/TESSERA3.BIN
+run /APPS/TESSERA4.BIN
 ```
 
 The graphical app requires a VGA firmware implementing graphics commands
@@ -54,6 +62,7 @@ older firmware.
 | C | Clear |
 | T | Toggle boundary |
 | H | Toggle Life / HighLife |
+| V | Toggle the optional VGA Life engine (0.4, when supported) |
 | Q / Esc | Quit |
 
 ## Tests
@@ -63,6 +72,7 @@ With the same SDK checkout and its kernel already built:
 ```sh
 python3 tests/tessera_test.py
 python3 tests/tessera_gfx_test.py
+python3 tests/tessera_accel_test.py
 ```
 
 Tests run the native application through GizmoOS's host CPU/FAT model.

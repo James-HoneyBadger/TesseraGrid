@@ -4,11 +4,16 @@
 .set W,36
 .set H,22
 .set S,38
+.set E_CPU,0
+.set E_VGA,1
+.set PSTRIDE,5
 .set top,$22
 .set mid,$24
 .set bot,$26
 .set dst,$28
 .set shadowptr,$2a
+.set pp,$2c
+.set qq,$2e
 .macro SAY msg
  lda #<\msg
  ldx #>\msg
@@ -55,7 +60,10 @@ _app_start:
  bne 2b
  lda #0
  sta jobidx
+ sta engine
+ sta accel_ok
  jsr static_jobs
+ jsr probe_accel
 draw:
  lda #0
  sta row
@@ -177,6 +185,7 @@ key:
  KEY 'r',random_key
  KEY 't',boundary_key
  KEY 'h',rule_key
+ KEY 'v',engine_key
  KEY 'w',up
  KEY 's',down
  KEY 'a',left
@@ -419,6 +428,11 @@ halo_ends:
  bne halo_ends
  rts
 step:
+ lda engine
+ beq step_cpu
+ jsr step_vga
+ rts
+step_cpu:
  jsr halo
  ldx #0
  stx row
@@ -485,6 +499,7 @@ store:
  lda row
  cmp #H
  bne step_row
+board_commit:
  ldx #0
 copy_pages:
  lda nextboard,x
@@ -618,6 +633,349 @@ shadow: .space 912,0
 board: .space 912,0
 nextboard: .space 912,0
 
+; ---- Optional VGA core 1 Life acceleration -------------------------------
+; The worker keeps an independent 64 KiB arena. A generation is uploaded as
+; two 55-byte writes, computed by CP_LIFESTEP and fetched back as four
+; 32-byte reads. The population the worker reports must match the population
+; this CPU counts while unpacking, otherwise the whole generation is thrown
+; away and the authoritative CPU engine runs instead.
+probe_accel:
+ lda #GIZMO_CP_LIFE_CAPS
+ sta op
+ jsr req
+ sta $ffe4
+ lda #0
+ sta $ffe4
+ jsr transact
+ bcs 9f
+ lda $ffe4
+ cmp #1
+ bne 9f
+ lda #1
+ sta accel_ok
+9: rts
+
+engine_key:
+ lda accel_ok
+ beq 9f
+ lda engine
+ eor #1
+ sta engine
+9: jmp draw
+
+step_vga:
+ jsr pack_board
+ jsr upload_board
+ bcs vfail
+ jsr life_job
+ bcs vfail
+ jsr download_board
+ bcs vfail
+ jsr unpack_board
+ lda poplo
+ cmp wpop
+ bne vfail
+ lda pophi
+ cmp wpop+1
+ bne vfail
+ jsr board_commit
+ rts
+vfail:
+ lda #0
+ sta accel_ok
+ sta engine
+ jsr step_cpu
+ rts
+
+; Board rows 1..22, columns 1..36, to five packed bytes per row.
+pack_board:
+ lda #0
+ ldx #0
+1: sta packbuf,x
+ inx
+ cpx #112
+ bne 1b
+ lda #0
+ sta rowidx
+2: ldy rowidx
+ tya
+ asl a
+ tax
+ lda rowptrs,x
+ sta pp
+ lda rowptrs+1,x
+ sta pp+1
+ lda rowidx
+ asl a
+ asl a
+ clc
+ adc rowidx
+ clc
+ adc #<packbuf
+ sta qq
+ lda #>packbuf
+ adc #0
+ sta qq+1
+ lda #0
+ sta xcell
+3: ldy xcell
+ lda (pp),y
+ beq 5f
+ lda xcell
+ lsr a
+ lsr a
+ lsr a
+ tay
+ lda xcell
+ and #7
+ tax
+ lda bitmask,x
+ ora (qq),y
+ sta (qq),y
+5: inc xcell
+ lda xcell
+ cmp #W
+ bne 3b
+ inc rowidx
+ lda rowidx
+ cmp #H
+ bne 2b
+ rts
+
+; Packed rows to the next-generation board, counting the population.
+unpack_board:
+ lda #0
+ sta poplo
+ sta pophi
+ sta rowidx
+1: lda rowidx
+ asl a
+ asl a
+ clc
+ adc rowidx
+ clc
+ adc #<packbuf
+ sta qq
+ lda #>packbuf
+ adc #0
+ sta qq+1
+ ldy rowidx
+ tya
+ asl a
+ tax
+ lda dstptrs,x
+ sta pp
+ lda dstptrs+1,x
+ sta pp+1
+ lda #0
+ sta xcell
+2: lda xcell
+ lsr a
+ lsr a
+ lsr a
+ tay
+ lda (qq),y
+ sta tmpb
+ lda xcell
+ and #7
+ tax
+ lda tmpb
+ and bitmask,x
+ beq 4f
+ lda #1
+ ldy xcell
+ iny
+ sta (pp),y
+ inc poplo
+ bne 5f
+ inc pophi
+ bne 5f
+4: lda #0
+ ldy xcell
+ iny
+ sta (pp),y
+5: inc xcell
+ lda xcell
+ cmp #W
+ bne 2b
+ inc rowidx
+ lda rowidx
+ cmp #H
+ bne 1b
+ rts
+
+upload_board:
+ lda #<packbuf
+ sta pp
+ lda #>packbuf
+ sta pp+1
+ lda #0
+ sta wrtoff
+ sta wrtoff+1
+ jsr ram_write
+ bcs 9f
+ lda #<(packbuf+55)
+ sta pp
+ lda #>(packbuf+55)
+ sta pp+1
+ lda #55
+ sta wrtoff
+ lda #0
+ sta wrtoff+1
+ jsr ram_write
+9: rts
+
+; Send the 55 bytes at (pp) to arena offset wrtoff.
+ram_write:
+ lda #GIZMO_CP_RAM_WRITE
+ sta op
+ jsr req
+ sta $ffe4
+ lda #57
+ sta $ffe4
+ lda wrtoff
+ sta $ffe4
+ lda wrtoff+1
+ sta $ffe4
+ ldy #0
+1: lda (pp),y
+ sta $ffe4
+ iny
+ cpy #55
+ bne 1b
+ jsr transact
+ rts
+
+download_board:
+ lda #<packbuf
+ sta pp
+ lda #>packbuf
+ sta pp+1
+ lda #128
+ sta wrtoff
+ lda #0
+ sta wrtoff+1
+ lda #32
+ sta rdlen
+ jsr ram_read
+ bcs 9f
+ lda #<(packbuf+32)
+ sta pp
+ lda #>(packbuf+32)
+ sta pp+1
+ lda #160
+ sta wrtoff
+ lda #0
+ sta wrtoff+1
+ lda #32
+ sta rdlen
+ jsr ram_read
+ bcs 9f
+ lda #<(packbuf+64)
+ sta pp
+ lda #>(packbuf+64)
+ sta pp+1
+ lda #192
+ sta wrtoff
+ lda #0
+ sta wrtoff+1
+ lda #32
+ sta rdlen
+ jsr ram_read
+ bcs 9f
+ lda #<(packbuf+96)
+ sta pp
+ lda #>(packbuf+96)
+ sta pp+1
+ lda #224
+ sta wrtoff
+ lda #0
+ sta wrtoff+1
+ lda #14
+ sta rdlen
+ jsr ram_read
+9: rts
+
+; Read rdlen bytes from arena offset wrtoff into (pp).
+ram_read:
+ lda #GIZMO_CP_RAM_READ
+ sta op
+ jsr req
+ sta $ffe4
+ lda #3
+ sta $ffe4
+ lda wrtoff
+ sta $ffe4
+ lda wrtoff+1
+ sta $ffe4
+ lda rdlen
+ sta $ffe4
+ jsr transact
+ bcs 9f
+ ldy #0
+1: lda $ffe4
+ sta (pp),y
+ iny
+ cpy rdlen
+ bne 1b
+ clc
+ rts
+9: sec
+ rts
+
+; Submit one generation and keep the population the worker reports.
+life_job:
+ lda #0
+ sta lifeargs+3
+ lda wrap
+ beq 1f
+ lda #1
+ sta lifeargs+3
+1: lda rule
+ sta lifeargs+4
+ lda #GIZMO_CP_LIFESTEP
+ sta op
+ jsr req
+ sta $ffe4
+ lda #11
+ sta $ffe4
+ ldx #0
+2: lda lifeargs,x
+ sta $ffe4
+ inx
+ cpx #11
+ bne 2b
+ jsr transact
+ bcs 9f
+ lda $ffe4
+ sta wpop
+ lda $ffe4
+ sta wpop+1
+ lda $ffe4
+ lda $ffe4
+ lda $ffe4
+ lda $ffe4
+ lda $ffe4
+ lda $ffe4
+ clc
+ rts
+9: sec
+ rts
+
+lifeargs: .byte 1,W,H,0,0,0,0,128,0,PSTRIDE,0
+bitmask: .byte 1,2,4,8,16,32,64,128
+packbuf: .space 112,0
+engine: .byte 0
+accel_ok: .byte 0
+rowidx: .byte 0
+xcell: .byte 0
+wrtoff: .word 0
+rdlen: .byte 0
+tmpb: .byte 0
+wpop: .word 0
+poplo: .byte 0
+pophi: .byte 0
+
 ; Static graphics and acknowledged dirty-rectangle rendering.
 ; The mode uses 36x22 cells on an 8-pixel pitch. A full redraw occurs only
 ; when cells change, with a single PRESENT after the complete frame.
@@ -702,6 +1060,12 @@ status_line:
  bne 4f
 3: lda #'F'
 4: sta statustext+30
+ lda engine
+ beq 20f
+ lda #'V'
+ bne 21f
+20: lda #'C'
+21: sta statustext+29
  lda running
  beq 5f
  lda #'R'

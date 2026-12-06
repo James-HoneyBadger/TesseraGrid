@@ -13,7 +13,7 @@ W,H,S=36,22,38
 sdk=Path(os.environ.get("LLVM_MOS_SDK",str(Path.home()/".local/opt/llvm-mos-v23.4.0")))
 symbols={name:int(addr,16) for addr,_,name in
     (line.split() for line in subprocess.check_output([str(sdk/"bin/llvm-nm"),"-n",str(PROJECT/"build/tessera-gfx.elf")],text=True).splitlines() if len(line.split())==3)}
-_,image=read_package(PROJECT/"build/tessera-gfx.gpk")
+_,image=read_package(PROJECT/"build/tessera-gfx-0.4.0.gpk")
 def reference(cells,wrap=False,highlife=False):
     def live(x,y):
         return ((x%W,y%H) if wrap else (x,y)) in cells
