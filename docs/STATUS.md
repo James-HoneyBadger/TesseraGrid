@@ -2,7 +2,7 @@
 
 | Target | Native build | CLI | GUI | Package |
 |---|---|---|---|---|
-| Debian GNU/Hurd i386 | Passed (Rust 1.85.0) | Passed | X11, maintainer accepted under XFCE | 0.3.0 installed and tested |
+| Debian GNU/Hurd i386 | Passed (Rust 1.85.0) | Passed | X11, 0.3.1 accepted under XFCE | 0.3.1 candidate staged, 0.3.0 installed |
 
 ## 0.3.0 validation — December 6, 2026
 
@@ -15,7 +15,7 @@
 - The Hurd guest uses QEMU i386 emulation. XFCE core components installed from the August 2025 Debian Ports snapshot; xfdesktop4 omitted due to version conflicts.
 - Experimental package, not an official Debian archive submission. Exhaustive GUI control testing, physical hardware qualification and independent security review remain outstanding.
 
-## 0.3.1 candidate — December 6, 2026
+## 0.3.1 — December 6, 2026 (accepted)
 
 Focused change: eliminate the visible per-frame blinking by rendering every frame into an offscreen Xlib pixmap at the window depth and presenting it with a single `XCopyArea`. No core, CLI or file-format changes.
 
@@ -35,6 +35,10 @@ Native Hurd validation (guest `root@127.0.0.1:2222`, rustc 1.85.0, `i686-unknown
 
 Not yet verified: actual rendering on the running XFCE session. The flicker fix is a candidate until the owner visually accepts it. No claim of flicker-free rendering is made before that. A non-intrusive headless GUI smoke test was not possible on this guest (`Xvfb`/`Xnest`/nested servers are absent, and installing system packages is out of scope), so the rendering path was exercised up to build, ELF/symbol resolution and the no-display failure path only.
 
+### Owner acceptance
+
+The owner launched the candidate as the regular `demo` user on the running XFCE session (`DISPLAY=:0`) and accepted it on 2026-12-06: "good enough, given reality of my physical setup". The backbuffer fix is accepted; residual animation smoothness is attributed to the QEMU-emulated display rather than the rendering path. The running test instance used the staged binary `/home/demo/tessera-x11-031` (release build, SHA-256 `3ddc9a0a796199dcabe0e3d35654d98e9f1bc87deefecb857f7d9d00fbe5c5bd`) and stayed alive with a clean log. No install, tag or publish was performed; 0.4.0 is not started.
+
 ### Owner GUI checklist (0.3.1 acceptance)
 
 Launch the candidate as the regular `demo` user in the running XFCE session without installing (0.3.0 stays in place). The built binary lives in the root-owned workspace; copy it somewhere `demo` can read, then run:
@@ -46,6 +50,6 @@ DISPLAY=:0 /path/to/tessera-x11
 
 Check: play/pause smoothness with no blinking per movement, single step, speed up/down, zoom, resize, maximize/restore, obscure/re-expose, mouse draw/erase, keyboard cursor and cell toggle, load/save no-overwrite, close/reopen. Record CPU/memory (for example `ps`) while animating.
 
-Stop at this gate. Do not install, tag, publish or advance to 0.4.0 until the owner accepts the visuals.
+The 0.3.1 gate is accepted (see Owner acceptance above). Do not install, tag, publish or advance to 0.4.0 without further explicit authorization.
 
 The earlier engineering notes describe historical milestones.
