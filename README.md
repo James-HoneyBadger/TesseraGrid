@@ -29,3 +29,5 @@ Resolve required dependencies through the normal FreeBSD package repository if n
 See [qualification and build instructions](packaging/freebsd/README.md). AMD64 and other BSD variants are not yet qualified. The port recipe is provided for further review; no official Ports acceptance is claimed.
 
 Upstream: [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid). MIT license. Contact: james@amiga-fan.net.
+
+Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
