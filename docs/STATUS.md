@@ -33,7 +33,7 @@ Native Hurd validation (guest `root@127.0.0.1:2222`, rustc 1.85.0, `i686-unknown
 - Fresh .deb built with `packaging/hurd/build-deb.sh`: `tesseragrid-hurd_0.3.1_hurd-i386.deb`, SHA-256 `cf3c04912a87ccac7e16fd1d8a8ce26d2f168238543a982cb3cb4645ef64b3bd`; depends `libc0.3 (>= 2.41), libgcc-s1 (>= 4.2), libx11-6`. The installed 0.3.0 package and the owner's XFCE session were left untouched.
 - Host (macOS, Rust 1.85.0): 31 core/CLI tests pass without x11; the x11 frontend type-checks clean with `cargo +1.85.0 check --features x11 --bin tessera-x11 --tests`; clippy is clean with `--features x11 --all-targets`.
 
-Not yet verified: actual rendering on the running XFCE session. The flicker fix is a candidate until the owner visually accepts it. No claim of flicker-free rendering is made before that.
+Not yet verified: actual rendering on the running XFCE session. The flicker fix is a candidate until the owner visually accepts it. No claim of flicker-free rendering is made before that. A non-intrusive headless GUI smoke test was not possible on this guest (`Xvfb`/`Xnest`/nested servers are absent, and installing system packages is out of scope), so the rendering path was exercised up to build, ELF/symbol resolution and the no-display failure path only.
 
 ### Owner GUI checklist (0.3.1 acceptance)
 
