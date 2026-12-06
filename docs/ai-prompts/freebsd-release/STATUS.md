@@ -45,8 +45,11 @@ Only verified results are recorded; pending items say so explicitly.
   experiment save plus two replays produced identical CSV; out-of-range
   `--width`/`--cell-size`, unknown boundary and `--divergence 0` were rejected
   with exit 1; an unknown flag exited 2; a closed stdout pipe did not panic.
-- `cargo test --locked --jobs 1`, `cargo fmt --check` and Clippy: running
-  (started 2026-12-05 17:10 UTC); results pending.
+- Native automated tests: PASS (186 unit + 27 + 21 integration tests;
+  234 passed, zero failed or ignored; `TEST_EXIT=0`).
+- Formatting: PASS (`FMT_EXIT=0`). Clippy: PASS (`CLIPPY_EXIT=0`).
+  Results verified directly on the guest on 2026-12-06 UTC from
+  `/root/tessera-qa/out/native-checks.log`.
 
 ## Gate 2 — Ports recipe qualification
 
@@ -64,8 +67,8 @@ Only verified results are recorded; pending items say so explicitly.
   timestamp changed.
 - `make checksum`: every distfile reported "SHA256 Checksum OK"
   (2026-12-05 15:51 UTC).
-- `portlint -AC`: 0 fatal errors, 1 warning (environment `DEVELOPER` advice);
-  `DEVELOPER=yes` is now set in `/etc/make.conf`.
+- `portlint -AC`: PASS, "looks fine" on the 2026-12-06 UTC recheck
+  with `DEVELOPER=yes` in `/etc/make.conf`.
 - Port build, stage, package, `check-plist`, `stage-qa`: pending (single-core
   guest; the native build must finish first).
 - Poudriere jail test: pending feasibility assessment.
