@@ -5,7 +5,7 @@
 A native development-stage cellular automata application for PicoCalc running Pico/OS,
 inspired by [Tessera Grid](https://github.com/James-HoneyBadger/TesseraGrid).
 
-**Status: first native MAPP candidate built; host engine and SDK simulator verified. Physical PicoCalc qualification pending.**
+**Status: native MAPP and BITE candidates built; host engine and SDK simulator verified. Physical PicoCalc qualification pending.**
 
 The first independently maintained Honey Badger application project targeting
 Pico/OS. Targets: Raspberry Pi Pico (RP2040), Pico 2 (RP2350),
@@ -17,7 +17,7 @@ controls are design requirements. Wi-Fi is not required.
 The current development checkout is on macOS; Linux is also an intended host. Start with the
 [implementation kickoff](docs/ai-prompts/00-KICKOFF.md) and
 [phased prompts](docs/ai-prompts/README.md). See [progress](PROGRESS.md).
-Build the standalone application with `make PICOOS=/path/to/PicoOS`. Run `make sim` for the host simulator. The candidate is `build/tessera.mapp`, intended for Pico/OS 3.x. No firmware modifications are needed. Hardware validation remains pending.
+Build the standalone application with `make PICOOS=/path/to/PicoOS`. Run `make sim` for the host simulator. The candidates are `build/tessera.bite` and `build/tessera.mapp`, intended for Pico/OS 3.x. Run `make bite` to build the BITE executable using the shared native MAPP container and ABI 2 contract. No firmware modifications are needed. Hardware validation remains pending.
 
 ![Host SDK simulator, not hardware](docs/screenshots/host-simulator.png)
 
