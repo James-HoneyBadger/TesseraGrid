@@ -1,0 +1,14 @@
+/build/
+/build-*/
+/out/
+/dist/
+*.uf2
+*.elf
+*.bin
+*.map
+*.o
+*.a
+*.log
+.vscode/
+.env
+.DS_Store

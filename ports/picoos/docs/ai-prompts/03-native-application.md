@@ -1,0 +1,5 @@
+# TesseraGrid Pico — native application
+
+Integrate tested engine into Pico/OS using actual APIs. Expose tessera shell command or appropriate convention. Design for 320x320 display, readable grid, generation/population/rule/status/speed and keyboard help in restrained Contemporary Classic style. Keys where supported: Space run/pause, N step, R random, C clear, arrows cursor, Enter toggle, +/- speed, M rule, P pattern, H help, Esc exit. Adapt to hardware constraints. Reuse graphics, avoid extra framebuffer, consider dirty-region rendering, responsive nonblocking input, restore shell state, prevent stack/heap corruption, avoid needless multicore complexity. Build both RP2040/RP2350. Test available emulators, repeated entry/exit, input, display, rule switching and extended operation. Regress SYSINFO and filesystem commands. Screenshots only from execution or labeled mockups. No release or unsupported physical testing claims.
+
+Work incrementally in a feature branch. Do not merge main or publish. Report changes, tests, blockers and next steps before proceeding.

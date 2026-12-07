@@ -1,0 +1,5 @@
+# TesseraGrid Pico — portable engine
+
+Review Phase 1 and implement a portable C/C++ cellular automata engine independent of OS, keyboard and display. Support Life B3/S23, HighLife B36/S23, Seeds B2/S, configurable masks, finite/toroidal boundaries, deterministic seeded random initialization, generation/population counters and clear/set/toggle/query operations. Choose 64x64 or 80x80 subject to measured budget. Compact double buffers, no per-step allocation or floating point, bounds and overflow protection. Native AMD64 tests: block, blinker, toad, beacon, glider, population, boundaries, reproducibility, extinction, alternate rules and long runs. Compare desktop TesseraGrid where practical. Run ASan/UBSan and benchmark; do not equate host performance with Pico performance. Deliver engine, headers, CMake tests, benchmark, memory budget and both target compilation results. No display/shell integration or release.
+
+Work incrementally in a feature branch. Do not merge main or publish. Report changes, tests, blockers and next steps before proceeding.
