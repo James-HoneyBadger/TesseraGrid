@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: MIT */
 #ifndef TG_ENGINE_H
 #define TG_ENGINE_H
 #include <stdint.h>
