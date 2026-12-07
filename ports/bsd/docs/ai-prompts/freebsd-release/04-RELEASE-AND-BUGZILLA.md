@@ -1,0 +1,8 @@
+# Gate 4 — Release and Ports submission preparation
+
+Review git diff, test evidence, security and licensing (AGENTS.md/HBSS.md); preserve upstream attribution. Align README, FREEBSD.md, CHANGELOG, About, metadata, desktop entry and package docs with independent BSD 0.1.0 version. Keep tone factual and low-key. Confirm GitHub branch divergence and avoid overwriting remote changes. Commit verified fixes in small logical commits. Prepare normal non-force push/release plan; do not publish or push changes to main without approval. If a public source tag/commit is required to test fetching, ask for that narrowly scoped publication approval before proceeding, or use local-source tests and label limits.
+
+Prepare a concise new-port Bugzilla report: suggested title, category/component appropriate to actual current FreeBSD Bugzilla, version, project URL, license, description, maintainer, tested architectures, portlint/stage-qa/check-plist/testport status, known limitations, and attachable new-port patch with logs. Check for existing duplicate port/PR before submission. Use official documentation/current Bugzilla options rather than inventing fields. Keep private credentials entirely outside repository; never read, print, copy, upload or commit API key. Do not file a public ticket until owner approves the actual packet. No official acceptance claim until independently confirmed.
+
+Provide owner a final gate summary with specific artifact paths, SHA256, relevant commit IDs, test counts, port tree revision, patch location, and exactly what remains. Stop only at a genuine owner action or verified milestone requiring approval. Update STATUS.md as evidence accumulates, keeping prior results and explicit limitations.
+

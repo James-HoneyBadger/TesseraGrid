@@ -1,0 +1,32 @@
+# Rust build artifacts
+/target/
+/tessera-grid-rs/target/
+
+# Generated output
+*.png
+*.gif
+*.tessera
+lcov.info
+# Legacy LifeGrid state files remain loadable
+*.lifegrid
+!docs/**/*.png
+!docs/**/*.gif
+!snap/gui/*.png
+
+# Snap build artifacts (produced by a local `snapcraft pack`)
+*.snap
+/snap/parts/
+/snap/stage/
+/snap/prime/
+/parts/
+/stage/
+/prime/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
