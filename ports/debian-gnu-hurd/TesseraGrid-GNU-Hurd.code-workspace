@@ -1,0 +1,28 @@
+{
+  "folders": [
+    {
+      "name": "TesseraGrid GNU/Hurd",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/target": true
+    },
+    "search.exclude": {
+      "**/target": true
+    },
+    "rust-analyzer.linkedProjects": [
+      "hurd-native/Cargo.toml"
+    ],
+    "chat.promptFilesLocations": {
+      ".github/prompts": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "rust-lang.rust-analyzer",
+      "github.copilot-chat"
+    ]
+  }
+}
