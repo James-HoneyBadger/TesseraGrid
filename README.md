@@ -144,3 +144,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.
 MIT — see [LICENSE](LICENSE).
 
 Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
+
+## Platform ports
+
+The canonical repository includes the original desktop implementation in `tessera-grid-rs/` and standalone platform ports under `ports/`. Each port retains its own build instructions and license.
+
+| Platform | Directory | License |
+|---|---|---|
+| Pico/OS | [ports/picoos](ports/picoos/) | MIT |
+| BSD | [ports/bsd](ports/bsd/) | MIT |
+| Debian GNU/Hurd | [ports/debian-gnu-hurd](ports/debian-gnu-hurd/) | MIT |
+| Gizmo/OS | [ports/gizmoos](ports/gizmoos/) | GPLv3 pending MIT migration |
+
+The root MIT license does not override the Gizmo/OS port license. Do not redistribute that port as MIT until its provenance and relicensing review is complete.
