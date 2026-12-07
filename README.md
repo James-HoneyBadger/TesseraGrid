@@ -4,7 +4,7 @@
 
 *Honey Badger Universe LLC*
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Desktop license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust: 1.95+](https://img.shields.io/badge/Rust-1.95%2B-orange.svg)](https://www.rust-lang.org/)
 [![CI](https://github.com/James-HoneyBadger/TesseraGrid/actions/workflows/ci.yml/badge.svg)](https://github.com/James-HoneyBadger/TesseraGrid/actions/workflows/ci.yml)
 [![Release](https://github.com/James-HoneyBadger/TesseraGrid/actions/workflows/release.yml/badge.svg)](https://github.com/James-HoneyBadger/TesseraGrid/actions/workflows/release.yml)
@@ -27,6 +27,25 @@ This is a **limited preview**, not the full desktop application. For all automat
 ## Why Tessera Grid?
 
 Tessera Grid combines native Rust performance and parallel simulation with an interactive egui workspace for exploring cellular automata. Rather than choosing between scripting-only tools and GUI-only simulators, you get both interfaces powered by the same simulation engine. Versioned experiment files and a headless CLI enable reproducible runs, automated experiments, and quantitative analysis. Explore visually, investigate systematically, and reproduce your results with the same software version.
+
+## One project, several platforms
+
+TesseraGrid is the canonical home for the desktop edition and its native ports.
+Each port has its own build instructions, dependencies, version and license.
+Installing the desktop application does not install or require any port.
+
+| Edition | Source | License |
+| --- | --- | --- |
+| Desktop / browser | [tessera-grid-rs](tessera-grid-rs/) | MIT |
+| FreeBSD | [ports/bsd](ports/bsd/) | MIT |
+| Debian GNU/Hurd | [ports/debian-gnu-hurd](ports/debian-gnu-hurd/) | MIT |
+| Pico/OS | [ports/pico-os](ports/pico-os/) | MIT |
+| Gizmo/OS | [ports/gizmo-os](ports/gizmo-os/) | GPL-3.0 (see port license) |
+
+See the [platform guide](ports/README.md) for build and qualification status,
+migration history, and release policy. Historical releases remain available
+from the original repositories. The root MIT license applies to the desktop
+edition; it does not relicense the separately licensed ports.
 
 ## Quick Start
 

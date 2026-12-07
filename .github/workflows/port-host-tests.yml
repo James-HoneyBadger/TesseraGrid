@@ -1,0 +1,28 @@
+name: Port host tests
+on:
+  pull_request:
+    branches: [master, main]
+    paths: ['ports/**', '.github/workflows/port-host-tests.yml']
+  push:
+    branches: [master, main]
+    paths: ['ports/**', '.github/workflows/port-host-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pico-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C ports/pico-os test
+  hurd-portable:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ports/debian-gnu-hurd/hurd-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.85.0"
+      - run: cargo test --locked --offline

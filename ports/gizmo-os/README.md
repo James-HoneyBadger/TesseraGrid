@@ -1,5 +1,7 @@
 # TesseraGrid for GizmoOS
 
+This port is part of the [TesseraGrid family](../README.md). New development belongs in the canonical repository. Historical releases are retained at their original locations.
+
 A native W65C02 implementation of Conway's Game of Life for the RP6502
 running [GizmoOS](https://github.com/James-HoneyBadger/Gizmo_OS), with
 RP2350-based RIA and VGA boards. A small hobby project from Honey Badger
@@ -92,9 +94,9 @@ drawing protocol. These do not replace physical VGA testing.
 ## Related projects
 
 - [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid)
-- [TesseraGrid Pico/OS](https://github.com/James-HoneyBadger/TesseraGrid_PicoOS)
-- [TesseraGrid BSD](https://github.com/James-HoneyBadger/TesseraGrid_BSD)
-- [TesseraGrid Debian GNU/Hurd](https://github.com/James-HoneyBadger/TesseraGrid_Debian_GNU_Hurd)
+- [TesseraGrid Pico/OS](../pico-os/)
+- [TesseraGrid BSD](../bsd/)
+- [TesseraGrid Debian GNU/Hurd](../debian-gnu-hurd/)
 
 The implementation originated in GizmoOS's native application tree.
 This repository retains its GPLv3 license. Wireless interoperation,
