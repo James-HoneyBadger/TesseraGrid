@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.james_honeybadger.TesseraGrid</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Tessera Grid</name>
+  <summary>Native cellular-automaton simulator</summary>
+
+  <developer id="io.github.james_honeybadger">
+    <name>Honey Badger Universe LLC</name>
+  </developer>
+
+  <description>
+    <p>
+      Tessera Grid is a fast, local-first cellular-automaton
+      workbench built with Rust and egui.
+    </p>
+    <p>
+      Features include:
+    </p>
+    <ul>
+      <li>Eleven classic and custom cellular automata</li>
+      <li>Conway's Game of Life</li>
+      <li>Interactive pattern gallery</li>
+      <li>Custom birth and survival rules</li>
+      <li>Reproducible seeded simulations</li>
+      <li>RLE pattern interchange</li>
+      <li>PNG and GIF export</li>
+      <li>Timeline navigation and cycle detection</li>
+      <li>Headless command-line operation</li>
+    </ul>
+    <p>
+      Everything runs offline with no telemetry,
+      subscriptions or mandatory accounts.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.james_honeybadger.TesseraGrid.desktop</launchable>
+
+  <url type="homepage">https://github.com/James-HoneyBadger/TesseraGrid</url>
+  <url type="bugtracker">https://github.com/James-HoneyBadger/TesseraGrid/issues</url>
+
+  <provides>
+    <binary>tessera</binary>
+  </provides>
+
+  <categories>
+    <category>Education</category>
+    <category>Science</category>
+  </categories>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main simulation workspace</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/main-window.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Isometric 3D visualization</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/isometric-3d.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Interactive pattern gallery</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/pattern-gallery.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Simulation statistics</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/statistics.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Customizable application themes</caption>
+      <image>https://raw.githubusercontent.com/James-HoneyBadger/TesseraGrid/master/docs/screenshots/themes.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="6.5.1" date="2026-11-29" />
+  </releases>
+
+</component>
+

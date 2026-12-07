@@ -1,0 +1,19 @@
+#!/bin/sh
+# Snapd sets XDG_RUNTIME_DIR to a per-snap directory; the desktop compositor
+# normally listens in its parent. Preserve explicit paths and X11 sessions.
+if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    case "$WAYLAND_DISPLAY" in
+        /*) ;;
+        *)
+            case "$XDG_RUNTIME_DIR" in
+                */snap."$SNAP_NAME")
+                    if [ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; then
+                        export WAYLAND_DISPLAY="${XDG_RUNTIME_DIR%/*}/$WAYLAND_DISPLAY"
+                    fi
+                    ;;
+            esac
+            ;;
+    esac
+fi
+export XKB_CONFIG_ROOT="$SNAP/usr/share/X11/xkb"
+exec "$SNAP/bin/tessera" "$@"

@@ -1,0 +1,38 @@
+app-id: io.github.james_honeybadger.TesseraGrid
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: tessera
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+modules:
+  - name: tessera-grid
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/tessera-grid/cargo
+        CARGO_NET_OFFLINE: 'true'
+    build-commands:
+      - cargo build --manifest-path tessera-grid-rs/Cargo.toml --release --locked --offline
+      - install -Dm755 tessera-grid-rs/target/release/tessera /app/bin/tessera
+      - install -Dm644 io.github.james_honeybadger.TesseraGrid.desktop /app/share/applications/io.github.james_honeybadger.TesseraGrid.desktop
+      - install -Dm644 io.github.james_honeybadger.TesseraGrid.metainfo.xml /app/share/metainfo/io.github.james_honeybadger.TesseraGrid.metainfo.xml
+      - install -Dm644 io.github.james_honeybadger.TesseraGrid.svg /app/share/icons/hicolor/scalable/apps/io.github.james_honeybadger.TesseraGrid.svg
+    sources:
+      - type: git
+        url: https://github.com/James-HoneyBadger/TesseraGrid.git
+        tag: v6.5.1
+        commit: f1cd637fb54ff5f9149cf4229fafc7835bc86af2
+      - cargo-sources.json
+      - type: file
+        path: io.github.james_honeybadger.TesseraGrid.desktop
+      - type: file
+        path: io.github.james_honeybadger.TesseraGrid.metainfo.xml
+      - type: file
+        path: io.github.james_honeybadger.TesseraGrid.svg
