@@ -1,0 +1,5 @@
+# TesseraGrid Pico — release qualification
+
+Act as independent QA. Validate native AMD64 tests, sanitizers, desktop pattern interchange, all three firmware builds, both emulators where available, authorized physical PicoCalc tests, shell/filesystem regression and long-running stability. Investigate reboots, splash instability, stack exhaustion, heap corruption, display corruption, SD errors, input and shell restoration, architecture assumptions using evidence. Produce clearly named target artifacts, SHA-256 checksums, compiler/SDK versions, reproducible build steps, release notes, installation/recovery instructions, emulator limitations and physical hardware status. Review licenses and attribution. Classify each item PASS/FAIL/NOT TESTED/NOT APPLICABLE; distinguish compilation/emulation/hardware. Fix confirmed in-scope defects and rerun affected tests. Prepare candidate for maintainer review; no final release without explicit approval.
+
+Work incrementally in a feature branch. Do not merge main or publish. Report changes, tests, blockers and next steps before proceeding.
