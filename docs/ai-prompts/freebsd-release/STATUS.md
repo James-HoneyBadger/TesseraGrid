@@ -97,3 +97,11 @@ Only verified results are recorded; pending items say so explicitly.
   quarterly package is 1.98.1; local port builds use the installed toolchain
   (`CARGO_BUILDDEP=any-version`, MSRV 1.95) and this deviation is recorded with
   any result.
+
+## 2026-12-06 — Native package qualification
+
+- Ports build and staging passed with the documented Rust toolchain override. Runtime dependency checks now use package patterns for libxkbcommon and wayland.
+- `check-plist` passed; `stage-qa` completed with advisory warnings for desktop-file-utils, libGL and libEGL.
+- Native AMD64 package built and installed successfully; installed `tessera --version` reports 0.1.0, and a seeded 20-generation headless simulation completed.
+- Package SHA256: `4ff40bb0932327260a7e16c943969ae9deb88c2b8b9f4b49f914d96f56b23639`.
+- GUI, fresh ARM64 and Poudriere qualification remain pending. No official Ports acceptance is claimed.

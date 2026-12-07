@@ -15,8 +15,8 @@ LICENSE_FILE=	${WRKSRC}/LICENSE
 # and a backend the Open/Save dialogs silently do nothing. zenity backs rfd's
 # message dialogs and is the documented fallback when the portal is missing.
 BUILD_DEPENDS=	rust>=1.95:lang/rust
-RUN_DEPENDS=	libxkbcommon.so:x11/libxkbcommon \
-		libwayland-client.so:graphics/wayland \
+RUN_DEPENDS=	libxkbcommon>=0:x11/libxkbcommon \
+		wayland>=0:graphics/wayland \
 		xdg-desktop-portal>0:deskutils/xdg-desktop-portal \
 		xdg-desktop-portal-gtk>0:x11/xdg-desktop-portal-gtk \
 		zenity>0:x11/zenity

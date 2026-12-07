@@ -10,6 +10,8 @@ TesseraGrid BSD 0.1.0, based on upstream TesseraGrid 6.5.1, brings the full Rust
 
 ## Build from source
 
+The 0.1.1 repository release updates packaging and qualification records. The verified FreeBSD 15.1 AMD64 application package retains its 0.1.0 version and is available from the v0.1.0 release. GUI and fresh ARM64 qualification remain pending.
+
 The BSD port uses independent version numbers. Version 0.1.0 is the source baseline; a matching native package requires a fresh build and qualification. The earlier ARM64 binary retains its original 6.5.1 identity and is historical, not a 0.1.0 binary.
 
 ```sh
