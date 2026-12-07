@@ -152,5 +152,6 @@ The canonical repository includes the desktop implementation in `tessera-grid-rs
 - [Pico/OS](ports/picoos/)
 - [BSD](ports/bsd/)
 - [Debian GNU/Hurd](ports/debian-gnu-hurd/)
+- [Windows CE / SH3](ports/windows-ce/) (experimental source preview)
 
 The Gizmo/OS port remains separate pending its licensing migration.
