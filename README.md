@@ -33,3 +33,5 @@ See [qualification and build instructions](packaging/freebsd/README.md). AMD64 a
 Inherited Linux, macOS and Windows packaging files and upstream documentation are reference material, not BSD release targets.
 
 Upstream: [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid). MIT license. Contact: james@amiga-fan.net.
+
+Part of the [Honey Badger Universe workshop](https://github.com/James-HoneyBadger/James-HoneyBadger#philosophy--open-source-commitment). Built for curiosity; shared for anyone interested.
