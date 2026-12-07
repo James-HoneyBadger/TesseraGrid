@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.james_honeybadger.tessera-grid</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>TesseraGrid BSD</name>
+  <summary>Native cellular-automaton simulator</summary>
+
+  <description>
+    <p>
+      Tessera Grid is a fast, local-first cellular-automaton workbench built
+      with Rust and egui. It runs eleven classic and custom automata — Conway's
+      Game of Life, HighLife, Hexagonal Life, elementary rules, Wireworld,
+      Langton's Ant and more — with a pattern gallery, seeded random soups,
+      custom B/S rules, RLE interchange, PNG/GIF export, a timeline scrubber,
+      cycle detection and reproducible experiments.
+    </p>
+    <p>
+      Everything runs offline with no telemetry, subscriptions or mandatory
+      accounts.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">tessera-grid.desktop</launchable>
+  <url type="homepage">https://github.com/James-HoneyBadger/TesseraGrid_BSD</url>
+  <url type="bugtracker">https://github.com/James-HoneyBadger/TesseraGrid_BSD/issues</url>
+
+  <provides>
+    <binary>tessera</binary>
+  </provides>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-04" />
+  </releases>
+</component>

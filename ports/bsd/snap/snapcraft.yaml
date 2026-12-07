@@ -1,0 +1,118 @@
+# Tessera Grid — strictly confined Snap package.
+#
+# Distribution decisions and the manual build/qualification workflow are
+# documented in docs/snap-store.md. Release automation uploads to candidate;
+# stable promotion remains the maintainer's decision.
+
+name: tessera-grid
+base: core24
+adopt-info: version
+
+summary: Native cellular-automaton simulator (Rust/egui)
+description: |
+  Tessera Grid is a fast, local-first cellular-automaton workbench built with
+  Rust and egui. It runs eleven classic and custom automata — Conway's Game of
+  Life, HighLife, Hexagonal Life, elementary rules, Wireworld, Langton's Ant
+  and more — with a pattern gallery, seeded random soups, custom B/S rules,
+  RLE interchange, PNG/GIF export, a timeline scrubber, cycle detection and
+  reproducible experiments.
+
+  Everything runs offline with no telemetry, subscriptions or mandatory
+  accounts. The snap ships both the `tessera-grid` desktop application and the
+  `tessera` command-line interface: pass any option (for example
+  `tessera-grid --list-modes`) to use the headless engine directly.
+
+grade: stable
+confinement: strict
+
+contact: https://github.com/James-HoneyBadger/TesseraGrid/issues
+issues: https://github.com/James-HoneyBadger/TesseraGrid/issues
+website: https://github.com/James-HoneyBadger/TesseraGrid
+source-code: https://github.com/James-HoneyBadger/TesseraGrid
+icon: snap/gui/tessera-grid.png
+
+# Initially AMD64 only; other architectures are added after store review.
+platforms:
+  amd64:
+    build-on: [amd64]
+    build-for: [amd64]
+
+apps:
+  tessera-grid:
+    command: bin/tessera-launch
+    # GPU extension adds the gpu-2404 content plug (default provider
+    # mesa-2404), the command-chain wrapper and the XErrorDB layout. Display,
+    # portal and file-access plugs are declared explicitly.
+    extensions: [gpu]
+    plugs:
+      - desktop
+      - desktop-legacy
+      - x11
+      - wayland
+      - opengl
+      - home
+
+parts:
+  desktop-launcher:
+    plugin: dump
+    source: snap/local
+    organize:
+      tessera-launch: bin/tessera-launch
+
+  # Derive the snap version from Cargo.toml so it cannot drift from the crate,
+  # and reuse the existing AppStream metadata for the store title and licence.
+  version:
+    plugin: nil
+    source: .
+    parse-info:
+      - packaging/arch/tessera-grid.appdata.xml
+    override-pull: |
+      craftctl default
+      craftctl set version="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' tessera-grid-rs/Cargo.toml | head -n1 | tr -d ' ')"
+
+  tessera-grid:
+    after: [version]
+    plugin: rust
+    source: .
+    # The crate (and Cargo.lock) live in tessera-grid-rs/. The toolchain is
+    # pinned by the repository's rust-toolchain.toml (1.95.0), which the Rust
+    # plugin honours; rustup is provisioned by the plugin in the build
+    # environment. Cargo.lock is respected because the plugin builds with
+    # `cargo install --locked`.
+    rust-path: [tessera-grid-rs]
+    # The crate's own release profile enables fat LTO and codegen-units=1; the
+    # Snap Store build disables LTO and caps parallelism to keep the runner
+    # inside memory limits. Runtime behaviour is unchanged.
+    rust-cargo-parameters:
+      - --config
+      - profile.release.lto=false
+      - --jobs
+      - "2"
+    build-packages:
+      - libxkbcommon-dev
+      - libwayland-dev
+      - libx11-dev
+      - libudev-dev
+      - libgl1-mesa-dev
+    # Non-GPU runtime libraries for the X11/Wayland winit backend. OpenGL,
+    # EGL, GLX, GBM and the Vulkan/VA-API drivers come from the mesa-2404
+    # content snap selected by the GPU extension, not from stage-packages.
+    stage-packages:
+      - libxkbcommon-x11-0
+      - libwayland-client0
+      - libx11-6
+      - libx11-xcb1
+      - libxcursor1
+      - libxrandr2
+      - libxi6
+      - libxfixes3
+      - libxinerama1
+      - xkb-data
+
+lint:
+  ignore:
+    # winit/glutin/arboard load their X11/Wayland/EGL libraries with dlopen, so
+    # those libraries never appear in an ELF's NEEDED list. The "unused
+    # library" warning is therefore expected noise for this application; the
+    # meaningful "missing library" check stays enabled.
+    - unused-library
