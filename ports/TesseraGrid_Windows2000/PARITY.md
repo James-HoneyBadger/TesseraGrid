@@ -21,6 +21,6 @@ Reference: TesseraGrid 6.5.2, master at 30ee158, docs/features.md and docs/cli.m
 
 Host: make test passes C89 all-mode determinism, known rule fixtures, session round trips, legacy Wireworld migration, multistate entropy, bounds, undo/redo, forked history and auxiliary-state tests. CLI emits generation-zero through generation-four damage-spreading metrics. The original Rust executable was not used in this test; this is not cross-engine proof.
 
-Windows 2000: earlier Classic 0.2 was compiled and observed running. The 0.3 sources were transferred through HB Guest Agent; VC6 invocation was blocked by ERR log handles before compilation. GUI changes remain unqualified. No release claimed.
+Windows 2000: earlier Classic 0.2 was compiled and observed running. Version 0.3 built with VC6 on Windows 2000 via HB Guest Agent on 2026-12-08. Native engine tests passed, and the CLI reproduced the host generation 0-4 divergence CSV. GUI executable: 53,760 bytes; CLI: 57,344 bytes. Interactive GUI changes remain unqualified. No release claimed.
 
 The native scientific engine remains separate from the HP620LX port.
