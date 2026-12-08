@@ -18,5 +18,4 @@ jobs:
         working-directory: ports/TesseraGrid_Windows2000
     steps:
       - uses: actions/checkout@v4
-      - run: cc -std=c89 -pedantic -Wall -Wextra -Werror classic.c classic_test.c -o classic_test
-      - run: ./classic_test
+      - run: make test CFLAGS='-O2 -std=c89 -pedantic -Wall -Wextra -Werror'
