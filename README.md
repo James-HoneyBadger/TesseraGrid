@@ -152,5 +152,6 @@ The canonical repository includes the desktop implementation in `tessera-grid-rs
 - [Pico/OS](ports/picoos/)
 - [BSD](ports/bsd/)
 - [Debian GNU/Hurd](ports/debian-gnu-hurd/)
+- [TesseraGrid_Windows2000 — Classic](ports/TesseraGrid_Windows2000/) — native Win32 x86, Visual C++ 6.0; verified running on Windows 2000.
 
 The Gizmo/OS port remains separate pending its licensing migration.

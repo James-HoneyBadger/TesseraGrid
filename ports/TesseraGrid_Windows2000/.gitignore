@@ -1,0 +1,6 @@
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.tgc
+/classic_test
