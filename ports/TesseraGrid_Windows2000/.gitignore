@@ -4,3 +4,5 @@
 *.ilk
 *.tgc
 /classic_test
+
+/build/
