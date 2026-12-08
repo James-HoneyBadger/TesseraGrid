@@ -48,3 +48,25 @@ int same_state(const Grid *a, const Grid *b) {
         return 0;
     return distance(a, b) == 0;
 }
+
+/* Brent's checkpoint algorithm. Compare actual state, not just a hash.
+ * Call once for every successive generation of an unchanged rule set. */
+void cycle_begin(Cycle *c, const Grid *g) {
+    c->checkpoint = *g;
+    c->power = 1;
+    c->span = c->period = 0;
+}
+unsigned long cycle_observe(Cycle *c, const Grid *g) {
+    if (c->period)
+        return c->period;
+    ++c->span;
+    if (same_state(&c->checkpoint, g))
+        return c->period = c->span;
+    if (c->span == c->power) {
+        c->checkpoint = *g;
+        if (c->power <= 0x7fffffffUL)
+            c->power *= 2;
+        c->span = 0;
+    }
+    return 0;
+}

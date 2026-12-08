@@ -1,8 +1,12 @@
 /* SPDX-License-Identifier: MIT */
 #include "classic.h"
 #include <stdio.h>
-#include <string.h>
 #include <stdlib.h>
+#include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 const char *mode_names[MODES] = {"Conway Life",   "HighLife",   "Brian's Brain", "Wireworld",
                                  "Langton's Ant", "Custom B/S", "Generations",   "Hexagonal Life",
                                  "Immigration",   "Rainbow",    "Elementary 1D"};
@@ -65,9 +69,90 @@ static unsigned get(const Grid *g, int x, int y) {
     y = resolve(y, g->h, b);
     return x < 0 || y < 0 ? 0 : g->cells[y * g->w + x];
 }
-void step(Grid *g) {
+static void evolve_rows(const Grid *g, int start, int end) {
     int x, y, dx, dy;
-    unsigned s, n, v, k, ones, twos, sum, a, b, c;
+    unsigned s, n, v, k, ones, twos, sum;
+    unsigned long i;
+    for (y = start; y < end; y++)
+        for (x = 0; x < (int)g->w; x++) {
+            i = y * g->w + x;
+            s = g->cells[i];
+            n = ones = twos = sum = 0;
+            for (dy = -1; dy <= 1; dy++)
+                for (dx = -1; dx <= 1; dx++) {
+                    if (!dx && !dy)
+                        continue;
+                    if (g->mode == HEX && dy && dx == ((y & 1) ? -1 : 1))
+                        continue;
+                    k = get(g, x + dx, y + dy);
+                    if (k == 1)
+                        ones++;
+                    if (k == 2)
+                        twos++;
+                    sum += k;
+                    if (g->mode == WIRE)
+                        n += k == 1;
+                    else if (g->mode == BRAIN || g->mode == GENERATIONS)
+                        n += k == 1;
+                    else
+                        n += k != 0;
+                }
+            switch (g->mode) {
+            case WIRE:
+                v = s == 1 ? 2 : s == 2 ? 3 : s == 3 && (n == 1 || n == 2) ? 1 : s;
+                break;
+            case BRAIN:
+                v = s == 1 ? 2 : s == 2 ? 0 : n == 2;
+                break;
+            case CUSTOM:
+                v = ((s ? g->survive : g->birth) >> n) & 1;
+                break;
+            case GENERATIONS:
+                v = !s                  ? (g->birth >> n) & 1
+                    : s == 1            ? ((g->survive >> n) & 1 ? 1 : 2)
+                    : s + 1 < g->states ? s + 1
+                                        : 0;
+                break;
+            case HEX:
+                v = s ? (n == 3 || n == 4) : n == 2;
+                break;
+            case IMMIGRATION:
+                v = s        ? (n == 2 || n == 3 ? s : 0)
+                    : n == 3 ? (ones >= 2              ? 1
+                                : twos >= 2            ? 2
+                                : n - ones - twos >= 2 ? 3
+                                                       : 1)
+                             : 0;
+                break;
+            case RAINBOW:
+                v = s ? (n == 2 || n == 3 ? s : 0) : n == 3 ? sum / 3 : 0;
+                break;
+            default:
+                v = s ? (n == 2 || n == 3) : n == 3 || (g->mode == HIGHLIFE && n == 6);
+                break;
+            }
+            next[i] = (unsigned char)v;
+        }
+}
+
+#ifdef _WIN32
+typedef struct {
+    const Grid *grid;
+    int first, end;
+} RowJob;
+
+static DWORD WINAPI row_worker(LPVOID arg) {
+    RowJob *job = (RowJob *)arg;
+    evolve_rows(job->grid, job->first, job->end);
+    return 0;
+}
+#endif
+
+/* Synchronous, serialized calls. Workers only write disjoint output rows. */
+unsigned step_workers(Grid *g, unsigned workers) {
+    unsigned used = 1;
+    int x;
+    unsigned s, a, b, c;
     unsigned long i, size = (unsigned long)g->w * g->h;
     if (g->mode == ANT) {
         i = g->ay * g->w + g->ax;
@@ -95,71 +180,34 @@ void step(Grid *g) {
             g->row++;
         memcpy(g->cells + g->row * g->w, next, g->w);
     } else {
-        for (y = 0; y < (int)g->h; y++)
-            for (x = 0; x < (int)g->w; x++) {
-                i = y * g->w + x;
-                s = g->cells[i];
-                n = ones = twos = sum = 0;
-                for (dy = -1; dy <= 1; dy++)
-                    for (dx = -1; dx <= 1; dx++) {
-                        if (!dx && !dy)
-                            continue;
-                        if (g->mode == HEX && dy && dx == ((y & 1) ? -1 : 1))
-                            continue;
-                        k = get(g, x + dx, y + dy);
-                        if (k == 1)
-                            ones++;
-                        if (k == 2)
-                            twos++;
-                        sum += k;
-                        if (g->mode == WIRE)
-                            n += k == 1;
-                        else if (g->mode == BRAIN || g->mode == GENERATIONS)
-                            n += k == 1;
-                        else
-                            n += k != 0;
-                    }
-                switch (g->mode) {
-                case WIRE:
-                    v = s == 1 ? 2 : s == 2 ? 3 : s == 3 && (n == 1 || n == 2) ? 1 : s;
-                    break;
-                case BRAIN:
-                    v = s == 1 ? 2 : s == 2 ? 0 : n == 2;
-                    break;
-                case CUSTOM:
-                    v = ((s ? g->survive : g->birth) >> n) & 1;
-                    break;
-                case GENERATIONS:
-                    v = !s                  ? (g->birth >> n) & 1
-                        : s == 1            ? ((g->survive >> n) & 1 ? 1 : 2)
-                        : s + 1 < g->states ? s + 1
-                                            : 0;
-                    break;
-                case HEX:
-                    v = s ? (n == 3 || n == 4) : n == 2;
-                    break;
-                case IMMIGRATION:
-                    v = s        ? (n == 2 || n == 3 ? s : 0)
-                        : n == 3 ? (ones >= 2              ? 1
-                                    : twos >= 2            ? 2
-                                    : n - ones - twos >= 2 ? 3
-                                                           : 1)
-                                 : 0;
-                    break;
-                case RAINBOW:
-                    v = s ? (n == 2 || n == 3 ? s : 0) : n == 3 ? sum / 3 : 0;
-                    break;
-                default:
-                    v = s ? (n == 2 || n == 3) : n == 3 || (g->mode == HIGHLIFE && n == 6);
-                    break;
-                }
-                next[i] = (unsigned char)v;
-            }
+#ifdef _WIN32
+        if (workers == 2 && size >= 16384UL) {
+            RowJob job;
+            HANDLE thread;
+            job.grid = g;
+            job.first = 0;
+            job.end = g->h / 2;
+            thread = CreateThread(NULL, 0, row_worker, &job, 0, NULL);
+            if (thread) {
+                evolve_rows(g, job.end, g->h);
+                WaitForSingleObject(thread, INFINITE);
+                CloseHandle(thread);
+                used = 2;
+            } else
+                evolve_rows(g, 0, g->h);
+        } else
+#endif
+        {
+            (void)workers;
+            evolve_rows(g, 0, g->h);
+        }
         memcpy(g->cells, next, size);
     }
     g->gen++;
     recount(g);
+    return used;
 }
+void step(Grid *g) { step_workers(g, 1); }
 static unsigned long rng(unsigned long *s) {
     *s = (*s * 1664525UL + 1013904223UL) & 0xffffffffUL;
     return *s;

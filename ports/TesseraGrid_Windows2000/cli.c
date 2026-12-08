@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: MIT */
 #include "analysis.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 static Grid g, other;
+static Cycle cycle;
 static int number(const char *s, unsigned long lo, unsigned long hi, unsigned long *v) {
     char *end;
     if (*s < '0' || *s > '9')
@@ -23,16 +24,19 @@ static void csv(FILE *f, const Grid *a, const Grid *b) {
 }
 int main(int argc, char **argv) {
     unsigned long w = 100, h = 100, mode = LIFE, steps = 0, seed = 1, density = 25, rule = 110, i,
-                  boundary = 0;
-    int random = 0, diverge = 0, j;
+                  boundary = 0, workers = 1;
+    int random = 0, diverge = 0, detect = 0, j;
     const char *load = 0, *save = 0, *output = 0;
     FILE *f = stdout;
     for (j = 1; j < argc; ++j) {
         const char *arg = argv[j];
         if (!strcmp(arg, "--help")) {
-            puts("TesseraGrid 2000 CLI\n--mode 0-10 --width N --height N --steps N\n--seed N "
-                 "--density N --rule 0-255 --boundary 0-2\n--randomize --divergence --load FILE "
-                 "--save FILE --analysis-csv FILE\n--list-modes");
+            puts("TesseraGrid 2000 CLI\n--mode 0-10 --width N --height N --steps "
+                 "N\n--seed N "
+                 "--density N --rule 0-255 --boundary 0-2\n--randomize --divergence "
+                 "--load FILE "
+                 "--save FILE --analysis-csv FILE\n--list-modes --workers 1|2 "
+                 "--cycle");
             return 0;
         }
         if (!strcmp(arg, "--list-modes")) {
@@ -48,6 +52,10 @@ int main(int argc, char **argv) {
             diverge = 1;
             continue;
         }
+        if (!strcmp(arg, "--cycle")) {
+            detect = 1;
+            continue;
+        }
         if (++j >= argc)
             goto invalid;
         if (!strcmp(arg, "--load"))
@@ -57,6 +65,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(arg, "--analysis-csv"))
             output = argv[j];
         else if (!strcmp(arg, "--mode") && number(argv[j], 0, MODES - 1, &mode)) {
+        } else if (!strcmp(arg, "--workers") && number(argv[j], 1, 2, &workers)) {
         } else if (!strcmp(arg, "--width") && number(argv[j], 16, MAX_SIDE, &w)) {
         } else if (!strcmp(arg, "--height") && number(argv[j], 16, MAX_SIDE, &h)) {
         } else if (!strcmp(arg, "--steps") && number(argv[j], 0, 10000, &steps)) {
@@ -101,12 +110,18 @@ int main(int argc, char **argv) {
     }
     fprintf(f, "generation,nonzero,entropy%s\n", diverge ? ",hamming" : "");
     csv(f, &g, diverge ? &other : 0);
+    if (detect)
+        cycle_begin(&cycle, &g);
     for (i = 0; i < steps; ++i) {
-        step(&g);
+        step_workers(&g, (unsigned)workers);
         if (diverge)
-            step(&other);
+            step_workers(&other, (unsigned)workers);
         csv(f, &g, diverge ? &other : 0);
+        if (detect)
+            cycle_observe(&cycle, &g);
     }
+    if (detect)
+        fprintf(stderr, "Cycle period: %lu (0 = not detected)\n", cycle.period);
     if (ferror(f)) {
         if (output)
             fclose(f);

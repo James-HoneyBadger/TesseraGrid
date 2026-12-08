@@ -1,14 +1,15 @@
-#include "classic.h"
 #include "analysis.h"
+#include "classic.h"
 #include "history.h"
-#include <math.h>
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 static Grid g, h;
 static History history;
+static Cycle cycle;
 int main(void) {
-    unsigned m, b, s, i;
+    unsigned m, b, s, i, used;
     FILE *f;
     Metrics metrics;
     reset(&g, LIFE, 64, 64);
@@ -82,8 +83,39 @@ int main(void) {
     h = g;
     h.heading = 1;
     assert(!same_state(&g, &h));
+    reset(&g, LIFE, 64, 64);
+    pattern(&g, 2);
+    cycle_begin(&cycle, &g);
+    step(&g);
+    assert(cycle_observe(&cycle, &g) == 1);
+    pattern(&g, 1);
+    cycle_begin(&cycle, &g);
+    for (i = 0; i < 8 && !cycle.period; ++i) {
+        step(&g);
+        cycle_observe(&cycle, &g);
+    }
+    assert(cycle.period == 2);
+    for (m = 0; m < MODES; ++m)
+        for (b = 0; b < 3; ++b) {
+            reset(&g, m, 137, 131);
+            g.boundary = b;
+            randomize(&g, 42, 33);
+            h = g;
+            for (i = 0; i < 4; ++i) {
+                step(&g);
+                used = step_workers(&h, 2);
+#ifdef _WIN32
+                assert(used == (m == ANT || m == ELEMENTARY ? 1U : 2U));
+#else
+                assert(used == 1);
+#endif
+                assert(same_state(&g, &h) && g.gen == h.gen && g.pop == h.pop);
+            }
+        }
+    puts("Cycle fixtures and single/two-worker equivalence passed.");
     remove("classic-test.tgc");
-    puts("TesseraGrid 2000: all modes, determinism, sessions, Wireworld migration, entropy, "
+    puts("TesseraGrid 2000: all modes, determinism, sessions, Wireworld "
+         "migration, entropy, "
          "history and auxiliary-state checks passed.");
     return 0;
 }

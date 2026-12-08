@@ -26,6 +26,7 @@ extern const char *mode_names[MODES];
 void clear(Grid *g);
 void reset(Grid *g, unsigned mode, unsigned w, unsigned h);
 void step(Grid *g);
+unsigned step_workers(Grid *g, unsigned workers);
 void randomize(Grid *g, unsigned long seed, unsigned density);
 void pattern(Grid *g, unsigned p);
 unsigned maxstate(const Grid *g);

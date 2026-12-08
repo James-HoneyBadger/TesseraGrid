@@ -2,15 +2,15 @@
 #define WIN32_LEAN_AND_MEAN
 #define WINVER 0x0400
 #define _WIN32_WINNT 0x0400
+#include "analysis.h"
+#include "classic.h"
+#include "history.h"
 #include <windows.h>
 #include <commdlg.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
-#include "classic.h"
-#include "analysis.h"
-#include "history.h"
 enum {
     TG_ID_RUN = 100,
     TG_ID_STEP,
@@ -27,7 +27,9 @@ enum {
     TG_ID_THEME,
     TG_ID_RUN_N,
     TG_ID_REDO,
-    TG_ID_ANALYSIS
+    TG_ID_ANALYSIS,
+    TG_ID_WORKERS,
+    TG_ID_BRUSH
 };
 enum {
     TG_ID_MODE = 200,
@@ -45,6 +47,9 @@ enum {
 };
 static Grid g;
 static History history;
+static Cycle cycle;
+static unsigned workers = 1, brush_size = 1;
+static int tracking_cycle;
 static int running, painting, brush, lastx = -1, lasty = -1, theme;
 static HWND mainwin, inputs[12], labels[12], buttons[7], stats;
 static RECT board;
@@ -65,6 +70,14 @@ static void pause_sim(void) {
     KillTimer(mainwin, 1);
 }
 static void snapshot(void) { history_push(&history, &g); }
+static void advance(void) {
+    if (!tracking_cycle) {
+        cycle_begin(&cycle, &g);
+        tracking_cycle = 1;
+    }
+    step_workers(&g, workers);
+    cycle_observe(&cycle, &g);
+}
 static void number(HWND c, unsigned long n) {
     char s[32];
     sprintf(s, "%lu", n);
@@ -105,14 +118,19 @@ static void sync_controls(void) {
     number(inputs[7], g.seed);
 }
 static void refresh(void) {
-    char s[256];
+    char s[256], period[40];
     double p;
     Metrics m;
     unsigned long size = (unsigned long)g.w * g.h;
     p = (double)g.pop / size;
     measure(&g, &m);
+    if (tracking_cycle && cycle.period)
+        sprintf(period, " | Period %lu", cycle.period);
+    else
+        period[0] = 0;
     sprintf(s, "%s | Gen %lu | Nonzero %lu (%.2f%%) | State entropy %.3f | %s", mode_names[g.mode],
             g.gen, g.pop, 100 * p, m.entropy, running ? "Running" : "Paused");
+    strcat(s, period);
     SetWindowText(stats, s);
     InvalidateRect(mainwin, &board, FALSE);
 }
@@ -167,13 +185,15 @@ static int apply(void) {
         !read_number(inputs[5], 3, 16, &st) || !read_number(inputs[6], 0, 255, &rule) ||
         !read_number(inputs[7], 0, 0xffffffffUL, &seed) || !read_number(inputs[8], 0, 100, &den) ||
         !read_number(inputs[9], 10, 5000, &delay) || !read_number(inputs[11], 1, 10000, &n)) {
-        error("Invalid settings. Grid 16-512; B/S counts 0-8; states 3-16; rule 0-255; density "
+        error("Invalid settings. Grid 16-512; B/S counts 0-8; states 3-16; rule "
+              "0-255; density "
               "0-100; delay 10-5000; steps 1-10000.");
         return 0;
     }
     pause_sim();
     if (g.w != w || g.h != h || g.mode != (unsigned)m || g.states != st)
         reset(&g, m, w, h);
+    tracking_cycle = 0;
     g.birth = b;
     g.survive = v;
     g.states = st;
@@ -218,7 +238,7 @@ static void action(int id) {
         break;
     case TG_ID_STEP:
         pause_sim();
-        step(&g);
+        advance();
         break;
     case TG_ID_RUN_N:
         if (!read_number(inputs[11], 1, 10000, &n)) {
@@ -231,7 +251,7 @@ static void action(int id) {
         }
         pause_sim();
         for (i = 0; i < n; i++)
-            step(&g);
+            advance();
         break;
     case TG_ID_RANDOM:
         if (!read_number(inputs[7], 0, 0xffffffffUL, &n) || !read_number(inputs[8], 0, 100, &d)) {
@@ -239,10 +259,12 @@ static void action(int id) {
             return;
         }
         pause_sim();
+        tracking_cycle = 0;
         randomize(&g, n, (unsigned)d);
         break;
     case TG_ID_CLEAR:
         pause_sim();
+        tracking_cycle = 0;
         clear(&g);
         break;
     case TG_ID_APPLY:
@@ -250,12 +272,14 @@ static void action(int id) {
         return;
     case TG_ID_PATTERN:
         pause_sim();
+        tracking_cycle = 0;
         pattern(&g, (unsigned)SendMessage(inputs[10], CB_GETCURSEL, 0, 0));
         sync_controls();
         break;
     case TG_ID_UNDO:
     case TG_ID_REDO:
         pause_sim();
+        tracking_cycle = 0;
         if (history_move(&history, &g, id == TG_ID_UNDO ? -1 : 1)) {
             sync_controls();
             layout();
@@ -269,7 +293,8 @@ static void action(int id) {
         measure(&g, &m);
         if (m.population)
             sprintf(text,
-                    "Population: %lu\nState entropy: %.6f bits/cell\nBounds: (%u,%u) to (%u,%u)",
+                    "Population: %lu\nState entropy: %.6f bits/cell\nBounds: (%u,%u) "
+                    "to (%u,%u)",
                     m.population, m.entropy, m.min_x, m.min_y, m.max_x, m.max_y);
         else
             sprintf(text, "Empty grid\nState entropy: %.6f", m.entropy);
@@ -282,6 +307,7 @@ static void action(int id) {
             if (!load_grid(&g, path)) {
                 error("Invalid or unreadable Classic session.");
             } else {
+                tracking_cycle = 0;
                 sync_controls();
                 layout();
                 snapshot();
@@ -301,12 +327,13 @@ static void action(int id) {
                 error("Could not create CSV.");
             else {
                 int ok =
-                    fprintf(
-                        f,
-                        "mode,width,height,generation,nonzero,density,seed,birth_mask,survival_"
-                        "mask,boundary,states,wolfram\n%s,%u,%u,%lu,%lu,%.8f,%lu,%u,%u,%u,%u,%u\n",
-                        mode_names[g.mode], g.w, g.h, g.gen, g.pop, (double)g.pop / (g.w * g.h),
-                        g.seed, g.birth, g.survive, g.boundary, g.states, g.rule) > 0;
+                    fprintf(f,
+                            "mode,width,height,generation,nonzero,density,seed,"
+                            "birth_mask,survival_"
+                            "mask,boundary,states,wolfram\n%s,%u,%u,%lu,%lu,%.8f,%"
+                            "lu,%u,%u,%u,%u,%u\n",
+                            mode_names[g.mode], g.w, g.h, g.gen, g.pop, (double)g.pop / (g.w * g.h),
+                            g.seed, g.birth, g.survive, g.boundary, g.states, g.rule) > 0;
                 if (fclose(f) != 0)
                     ok = 0;
                 if (!ok)
@@ -314,17 +341,34 @@ static void action(int id) {
             }
         }
         break;
+    case TG_ID_WORKERS:
+        workers = 3 - workers;
+        CheckMenuItem(GetSubMenu(GetMenu(mainwin), 1), TG_ID_WORKERS,
+                      MF_BYCOMMAND | (workers == 2 ? MF_CHECKED : MF_UNCHECKED));
+        break;
+    case TG_ID_BRUSH:
+        brush_size = brush_size == 1 ? 3 : brush_size == 3 ? 5 : 1;
+        {
+            char label[48];
+            sprintf(label, "Brush size: %u (cycle)", brush_size);
+            ModifyMenu(GetSubMenu(GetMenu(mainwin), 2), TG_ID_BRUSH, MF_BYCOMMAND | MF_STRING,
+                       TG_ID_BRUSH, label);
+            DrawMenuBar(mainwin);
+        }
+        break;
     case TG_ID_THEME:
         theme = !theme;
         break;
     case TG_ID_ABOUT:
-        MessageBox(
-            mainwin,
-            "TesseraGrid 2000 0.3\nHoney Badger Universe LLC\nMIT license\n\nEleven automata. "
-            "Native Windows 2000.\nApply settings before changing modes or rules.\nClick and drag "
-            "to paint. Space runs, F2 steps.\nAnt and hex modes always wrap.\nElementary rules "
-            "evolve the current row.\nSession files are Classic-specific.",
-            "About", MB_OK | MB_ICONINFORMATION);
+        MessageBox(mainwin,
+                   "TesseraGrid 2000 0.4\nHoney Badger Universe LLC\nMIT "
+                   "license\n\nEleven automata. "
+                   "Native Windows 2000.\nApply settings before changing modes or "
+                   "rules.\nClick and drag "
+                   "to paint. Space runs, F2 steps.\nAnt and hex modes always "
+                   "wrap.\nElementary rules "
+                   "evolve the current row.\nSession files are Classic-specific.",
+                   "About", MB_OK | MB_ICONINFORMATION);
         return;
     case TG_ID_QUIT:
         DestroyWindow(mainwin);
@@ -370,9 +414,35 @@ static int hit(LPARAM lp, int *x, int *y) {
     return 1;
 }
 static void mark(int x, int y) {
-    g.cells[y * g.w + x] = (unsigned char)brush;
+    int dx, dy, r = (int)brush_size / 2;
+    for (dy = -r; dy <= r; ++dy)
+        for (dx = -r; dx <= r; ++dx)
+            if (x + dx >= 0 && x + dx < (int)g.w && y + dy >= 0 && y + dy < (int)g.h)
+                g.cells[(y + dy) * g.w + x + dx] = (unsigned char)brush;
+    tracking_cycle = 0;
     if (g.mode == ELEMENTARY)
         g.row = y;
+}
+static void stroke(int x, int y) {
+    int dx = abs(x - lastx), dy = -abs(y - lasty);
+    int sx = lastx < x ? 1 : -1, sy = lasty < y ? 1 : -1;
+    int err = dx + dy, e, px = lastx, py = lasty;
+    for (;;) {
+        mark(px, py);
+        if (px == x && py == y)
+            break;
+        e = 2 * err;
+        if (e >= dy) {
+            err += dy;
+            px += sx;
+        }
+        if (e <= dx) {
+            err += dx;
+            py += sy;
+        }
+    }
+    lastx = x;
+    lasty = y;
     recount(&g);
     refresh();
 }
@@ -399,6 +469,8 @@ static void menus(HWND w) {
     AppendMenu(s, MF_STRING, TG_ID_RANDOM, "Randomize");
     AppendMenu(s, MF_STRING, TG_ID_CLEAR, "Clear");
     AppendMenu(v, MF_STRING, TG_ID_THEME, "Toggle monochrome");
+    AppendMenu(v, MF_STRING, TG_ID_BRUSH, "Brush size: 1 (cycle)");
+    AppendMenu(s, MF_STRING, TG_ID_WORKERS, "Two worker threads (large grids)");
     AppendMenu(m, MF_POPUP, (UINT)f, "&File");
     AppendMenu(m, MF_POPUP, (UINT)s, "&Simulation");
     AppendMenu(m, MF_POPUP, (UINT)v, "&View");
@@ -443,6 +515,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         number(inputs[9], 100);
         number(inputs[11], 100);
         reset(&g, LIFE, 128, 96);
+        tracking_cycle = 0;
         pattern(&g, 0);
         snapshot();
         sync_controls();
@@ -463,14 +536,14 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_COMMAND:
         i = LOWORD(wp);
-        if (i >= TG_ID_RUN && i <= TG_ID_ANALYSIS) {
+        if (i >= TG_ID_RUN && i <= TG_ID_BRUSH) {
             action(i);
             return 0;
         }
         break;
     case WM_TIMER:
         if (wp == 1 && running) {
-            step(&g);
+            advance();
             refresh();
         }
         return 0;
@@ -483,14 +556,12 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
             brush = (g.cells[y * g.w + x] + 1) % (maxstate(&g) + 1);
             lastx = x;
             lasty = y;
-            mark(x, y);
+            stroke(x, y);
         }
         return 0;
     case WM_MOUSEMOVE:
         if (painting && hit(lp, &x, &y) && (x != lastx || y != lasty)) {
-            lastx = x;
-            lasty = y;
-            mark(x, y);
+            stroke(x, y);
         }
         return 0;
     case WM_LBUTTONUP:
