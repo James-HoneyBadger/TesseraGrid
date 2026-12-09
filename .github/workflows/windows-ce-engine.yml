@@ -1,0 +1,17 @@
+name: Windows CE engine
+on:
+  push:
+    paths: ['ports/windows-ce/**', '.github/workflows/windows-ce-engine.yml']
+  pull_request:
+    paths: ['ports/windows-ce/**', '.github/workflows/windows-ce-engine.yml']
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ports/windows-ce
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test CFLAGS='-O1 -g -std=c89 -pedantic -Wall -Wextra -Werror -fsanitize=address,undefined'
