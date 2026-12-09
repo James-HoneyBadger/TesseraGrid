@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [ master, main, develop ]
+    branches: [ master, main ]
   pull_request:
     branches: [ master, main ]
+  schedule:
+    - cron: '43 5 * * 0'
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -62,6 +65,7 @@ jobs:
 
   coverage:
     name: Coverage
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -124,6 +128,7 @@ jobs:
 
   benches:
     name: Benchmarks compile and run
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
