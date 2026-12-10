@@ -1,5 +1,7 @@
 # TesseraGrid BSD
 
+This port is part of the [TesseraGrid family](../README.md).
+
 **Honey Badger Universe LLC — native cellular automata on FreeBSD.**
 
 TesseraGrid BSD 0.1.0, based on upstream TesseraGrid 6.5.1, brings the full Rust/egui simulation engine and graphical workspace to FreeBSD, without Linux compatibility emulation. The first independently distributed package targets FreeBSD 15.1 ARM64. It is not yet an official FreeBSD Ports package.

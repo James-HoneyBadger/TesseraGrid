@@ -1,5 +1,7 @@
 # TesseraGrid for Debian GNU/Hurd
 
+This port is part of the [TesseraGrid family](../README.md).
+
 A little port of [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid) to GNU/Hurd. I thought it would be fun to see how much of it I could get running there.
 
 This version uses Rust and a simple X11 interface. It runs natively on Hurd, without a Linux compatibility layer.
