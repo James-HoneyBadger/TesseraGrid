@@ -8,7 +8,7 @@
 
 param(
   [string]$Binary = "tessera-grid-rs\target\release\tessera.exe",
-  [string]$Version = "6.5.2"
+  [string]$Version = "6.6.0"
 )
 
 $ErrorActionPreference = "Stop"
