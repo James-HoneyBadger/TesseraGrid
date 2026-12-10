@@ -1,6 +1,6 @@
 # TesseraGrid for Debian GNU/Hurd
 
-This port is part of the [TesseraGrid family](../README.md). New development belongs in the canonical repository. Historical releases are retained at their original locations.
+This port is part of the [TesseraGrid family](../README.md).
 
 A little port of [TesseraGrid](https://github.com/James-HoneyBadger/TesseraGrid) to GNU/Hurd. I thought it would be fun to see how much of it I could get running there.
 

@@ -1,6 +1,6 @@
 # TesseraGrid BSD
 
-This port is part of the [TesseraGrid family](../README.md). New development belongs in the canonical repository. Historical releases are retained at their original locations.
+This port is part of the [TesseraGrid family](../README.md).
 
 **Honey Badger Universe LLC — native cellular automata on FreeBSD.**
 

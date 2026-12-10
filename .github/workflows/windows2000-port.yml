@@ -1,0 +1,21 @@
+name: Windows 2000 port engine
+on:
+  push:
+    paths:
+      - 'ports/TesseraGrid_Windows2000/**'
+      - '.github/workflows/windows2000-port.yml'
+  pull_request:
+    paths:
+      - 'ports/TesseraGrid_Windows2000/**'
+      - '.github/workflows/windows2000-port.yml'
+permissions:
+  contents: read
+jobs:
+  c89-engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ports/TesseraGrid_Windows2000
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test CFLAGS='-O2 -std=c89 -pedantic -Wall -Wextra -Werror'

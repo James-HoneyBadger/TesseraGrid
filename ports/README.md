@@ -7,7 +7,9 @@ the repository root; no port is a mandatory dependency of another.
 | --- | --- | --- |
 | BSD | [bsd](bsd/) | FreeBSD ARM64; native Rust/egui; see port README |
 | Debian GNU/Hurd | [debian-gnu-hurd](debian-gnu-hurd/) | i386 Rust 1.85, native X11 and CLI |
-| Pico/OS | [pico-os](pico-os/) | C; Pico/OS SDK required for native BITE build |
+| Pico/OS | [picoos](picoos/) | C; Pico/OS SDK required for native BITE build |
+| Windows 2000 | [TesseraGrid_Windows2000](TesseraGrid_Windows2000/) | Native Win32; see port notes |
+| Windows CE | [windows-ce](windows-ce/) | Experimental SH3; see port notes |
 | Gizmo/OS | [gizmo-os](gizmo-os/) | 65C02 assembly; Gizmo/OS SDK and LLVM-MOS required |
 
 Host regression tests are not hardware acceptance tests. Run the port's own
@@ -39,7 +41,7 @@ dedicated release workflows exist; desktop tags remain v*.
 
 From the root:
 
-    make -C ports/pico-os test
+    make -C ports/picoos test
     cd ports/debian-gnu-hurd/hurd-native
     cargo +1.85.0 test --locked --offline
 

@@ -1,7 +1,5 @@
 # TesseraGrid Pico
 
-This port is part of the [TesseraGrid family](../README.md). New development belongs in the canonical repository. Historical releases are retained at their original locations.
-
 *Honey Badger Universe LLC*
 
 A native cellular automata application for PicoCalc running Pico/OS,
